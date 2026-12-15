@@ -12,6 +12,7 @@ namespace Vision.Core.Networking;
 
 public sealed class FrameReceiver(int requestedPort) : IDisposable
 {
+    private readonly int _requestedPort = requestedPort;
     private readonly CancellationTokenSource _cts = new();
     private TcpListener? _listener;
 
@@ -25,7 +26,7 @@ public sealed class FrameReceiver(int requestedPort) : IDisposable
 
     public void Start()
     {
-        _listener = new TcpListener(IPAddress.Any, requestedPort);
+        _listener = new TcpListener(IPAddress.Any, _requestedPort);
         _listener.Start();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
         _ = Task.Run(() => AcceptLoopAsync(_cts.Token));
