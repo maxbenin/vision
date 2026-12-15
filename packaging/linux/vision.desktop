@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Vision
+GenericName=Virtual camera
+GenericName[pt]=Câmera virtual
+Comment=Use your phone or webcam as a virtual camera, with virtual backgrounds
+Comment[pt]=Use o celular ou a webcam como câmera virtual, com fundos virtuais
+Exec=vision
+Icon=vision
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=webcam;camera;background;v4l2loopback;
+StartupWMClass=vision
+StartupNotify=true

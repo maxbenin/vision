@@ -49,7 +49,7 @@ public abstract class PacedVirtualCamera : IVirtualCamera
     /// <summary>A escrita voltou a funcionar depois de um <see cref="Failed"/>.</summary>
     public event Action? Recovered;
 
-    /// <summary>O v4l2loopback não diz quem está lendo; a fase 6 pode detectar isso por /proc.</summary>
+    /// <summary>Por padrão não sabe dizer; <see cref="V4l2LoopbackCamera"/> descobre por /proc.</summary>
     public virtual bool IsConnected => throw new NotSupportedException();
 
     public void Send(byte[] bgrFrame)

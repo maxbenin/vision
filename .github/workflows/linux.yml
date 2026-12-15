@@ -34,3 +34,34 @@ jobs:
         with:
           name: test-results
           path: TestResults
+
+  package:
+    runs-on: ubuntu-24.04
+    needs: build-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Check the menu entry
+        run: |
+          sudo apt-get install -y -q desktop-file-utils
+          desktop-file-validate packaging/linux/vision.desktop
+
+      - name: Build .deb (CUDA)
+        run: packaging/linux/build-deb.sh
+
+      - name: Build .deb (CPU only)
+        run: packaging/linux/build-deb.sh --cpu
+
+      - name: Show package info
+        run: for deb in artifacts/*.deb; do dpkg-deb --info "$deb"; done
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: deb-packages
+          path: artifacts/*.deb
+          retention-days: 14

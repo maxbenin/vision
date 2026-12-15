@@ -207,6 +207,7 @@
                             <TextBlock Classes="sectionTitle" Text="{loc:T Help.Phone}" />
                             <TextBlock Classes="panelText" Text="{loc:T Help.PhoneWifi}" />
                             <TextBlock Classes="panelText" Text="{loc:T Help.PhonePorts}" />
+                            <SelectableTextBlock Classes="command" Text="{loc:T Help.PhoneFirewall}" />
 
                             <TextBlock Classes="sectionTitle" Text="{loc:T Help.Shortcuts}" />
                             <TextBlock Classes="panelText" Text="{loc:T Help.ShortcutTeleport}" />
@@ -254,6 +255,12 @@
                                 <ComboBox x:Name="LanguageCombo" Classes="dark" ItemsSource="{Binding Languages}"
                                           DisplayMemberBinding="{ReflectionBinding Name}"
                                           SelectedIndex="{Binding LanguageIndex}" />
+
+                                <TextBlock Classes="sectionTitle" Text="{loc:T Settings.Updates}" />
+                                <TextBlock Classes="panelText" Foreground="{StaticResource MutedTextBrush}"
+                                           Text="{Binding UpdatesInfo.Name}" />
+                                <Button x:Name="CheckUpdatesButton" Classes="secondary" Margin="4,4,4,0"
+                                        Content="{loc:T Settings.CheckNow}" Command="{Binding CheckForUpdatesCommand}" />
                             </StackPanel>
                         </ScrollViewer>
                     </DockPanel>

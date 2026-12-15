@@ -14,7 +14,7 @@ licença. O alvo é o Ubuntu; o app Android (`src/Vision.Mobile`) não muda.
 | 3. Webcam do computador | webcam V4L2 como fonte no `vision-cli`, junto do celular | feita no código; falta conferir com uma webcam de verdade (abaixo) |
 | 4. Fundos e efeitos | fundos de imagem e vídeo, segmentação RVM na CPU ou na GPU NVIDIA (CUDA), os 13 teletransportes, tempo por quadro | feita no código; falta conferir na sua máquina, com a RTX (abaixo) |
 | 5. Interface Avalonia | app gráfico `vision` no lugar do app WPF, que foi removido | feita no código; falta abrir na sua sessão do Ubuntu (abaixo) |
-| 6. Pacote .deb | instalação e câmera virtual automáticas | a fazer |
+| 6. Pacote .deb | pacote `vision` (ou `vision-cpu`) com app, `vision-cli`, menu, ícones e v4l2loopback carregado no boot; aviso "em uso"; ajuda do firewall; link de atualizações | feita no código; falta instalar no seu Ubuntu (abaixo) |
 
 ## Estrutura
 
@@ -47,6 +47,10 @@ licença. O alvo é o Ubuntu; o app Android (`src/Vision.Mobile`) não muda.
 - O app WPF (`src/Vision.Desktop`), o instalador do Windows (`installer/vision.iss`) e a DLL da Softcam
   (`third_party/softcam`) foram removidos na fase 5, como combinado (sem app para Windows). Continuam no
   repositório original e no histórico do git (commit anterior à fase 5).
+- `src/Vision.Linux/VirtualCam/DeviceReaders` (fase 6): descobre por `/proc/<pid>/fd` se outro programa está com a
+  câmera virtual aberta, para o selo "Câmera virtual em uso".
+- `packaging/linux` (fase 6): `build-deb.sh`, o lançador `vision.desktop`, os ícones e a configuração do
+  v4l2loopback que o pacote instala em `/etc/modprobe.d` e `/etc/modules-load.d`.
 - `tests/Vision.Core.Tests` (novo): testes do núcleo que rodam de verdade no Linux, com o OpenCV e o ONNX Runtime nativos.
 - `tests/Vision.App.Tests` (fase 5): a janela de verdade aberta sem tela (Avalonia.Headless com Skia), clicando com
   o mouse e conferindo o que aparece.
@@ -378,11 +382,11 @@ porque disputam as portas 5000 e 5001 (o app avisa na barra de estado).
 ### O que mudou em relação ao app do Windows
 
 - Câmera virtual: o selo no alto à direita mostra "Câmera virtual pronta" ou, sem o módulo, "Câmera virtual ausente"
-  e o comando para carregá-lo na Ajuda (dá para selecionar e copiar). "Em uso" ainda não aparece, porque o
-  v4l2loopback não conta quem está lendo; isso é da fase 6.
+  e o comando para carregá-lo na Ajuda (dá para selecionar e copiar). Desde a fase 6 o selo também mostra
+  "em uso" quando um app abre a câmera.
 - Início automático: grava ou apaga `~/.config/autostart/vision.desktop`, que abre o app minimizado.
-- Atualizações: o atualizador do Windows (baixar e instalar) foi tirado. Na fase 6 vira um aviso com link para a
-  página de versões.
+- Atualizações: o atualizador do Windows (baixar e instalar) foi tirado. Na fase 6 virou a versão instalada e
+  o botão "Verificar agora", que abre a página de versões.
 - O botão do GitHub abre este repositório (o porte); o original está no topo do README.
 
 ### Lista para dar a fase 5 como pronta
@@ -405,6 +409,78 @@ porque disputam as portas 5000 e 5001 (o app avisa na barra de estado).
 | Emojis dos estilos aparecem como quadrados | `sudo apt install -y fonts-noto-color-emoji` |
 | "Adicionar fundo" não abre nada | sem o portal do desktop, o Avalonia usa o seletor próprio; me diga o ambiente (GNOME, KDE, outro) |
 | Barra de estado diz que a porta 5000 está em uso | feche o `vision-cli` ou outro Vision aberto |
+
+## Fase 6: pacote .deb
+
+O pacote instala o app gráfico e o `vision-cli` em `/opt/vision` (com o .NET embutido, sem precisar do SDK),
+os comandos `vision` e `vision-cli`, o Vision no menu de aplicativos com ícone, e configura o v4l2loopback para
+carregar no boot como `/dev/video10` "Vision". Ele depende do `v4l2loopback-dkms`, que o apt instala junto.
+
+Há duas variantes, que se substituem:
+
+| Pacote | Tamanho | Para quem |
+|---|---|---|
+| `vision` | uns 270 MB (.deb), 560 MB instalado | placa NVIDIA; usa CUDA quando o CUDA 13 e o cuDNN 9 estão instalados (seção da fase 4) e cai para a CPU sem eles |
+| `vision-cpu` | uns 100 MB (.deb), 290 MB instalado | sem placa NVIDIA |
+
+### Montar e instalar
+
+```bash
+git switch linux/fase-6   # ou main, depois do merge
+packaging/linux/build-deb.sh          # artifacts/vision_2.1.1_amd64.deb
+packaging/linux/build-deb.sh --cpu    # artifacts/vision-cpu_2.1.1_amd64.deb
+sudo apt install ./artifacts/vision_2.1.1_amd64.deb
+```
+
+O CI também monta os dois pacotes em cada PR (artefato `deb-packages` na execução do workflow "Linux").
+
+Com Secure Boot ligado, a instalação do `v4l2loopback-dkms` pede uma senha para a chave MOK e o módulo só carrega
+depois de confirmar no próximo boot (seção Secure Boot). Se o módulo não carregar na hora, o pacote avisa e ele
+carrega no boot seguinte.
+
+Se você já carregou o módulo à mão nas fases anteriores, pode apagar os seus arquivos para não repetir opções:
+
+```bash
+sudo rm -f /etc/modules-load.d/vision.conf /etc/modprobe.d/vision.conf
+```
+
+O pacote usa `/etc/modprobe.d/vision-v4l2loopback.conf` e `/etc/modules-load.d/vision-v4l2loopback.conf`, que o
+apt trata como arquivos de configuração (edições suas são preservadas nas atualizações). Se outro programa, como
+o OBS, também usar o v4l2loopback, as opções dele e as do Vision se misturam; nesse caso ajuste o
+`vision-v4l2loopback.conf` (por exemplo `devices=2 video_nr=10,11 card_label=Vision,OBS`).
+
+### O que mais entrou na fase 6
+
+- Selo "Câmera virtual em uso": o app olha a cada 2 segundos, em `/proc`, se outro programa do seu usuário está
+  com o `/dev/video10` aberto. Um `v4l2-ctl --list-devices` pode acender o selo por um instante.
+- Ajuda: comando do firewall (`sudo ufw allow 5000/tcp` e `5001/udp`) na parte do celular.
+- Configurações > Atualizações: mostra a versão instalada; "Verificar agora" abre a página de versões do
+  repositório. Não há download automático: instale o .deb novo com `sudo apt install ./vision_<versão>_amd64.deb`.
+  A página ainda não tem versões; publicar uma (com o .deb anexado) é com você.
+- No X11 a janela se chama `vision` (WM_CLASS), igual ao `StartupWMClass` do lançador, então o dock junta a janela
+  ao ícone do menu.
+
+### Lista para dar a fase 6 como pronta
+
+1. `packaging/linux/build-deb.sh` termina com "Pronto: artifacts/vision_2.1.1_amd64.deb".
+2. `sudo apt install ./artifacts/vision_2.1.1_amd64.deb` instala sem erro de dependência.
+3. `lsmod | grep v4l2loopback` e `v4l2-ctl --list-devices` mostram a câmera "Vision" em `/dev/video10` (depois de
+   reiniciar, se o Secure Boot pediu a chave).
+4. O Vision aparece no menu de aplicativos com o ícone e abre pelo menu; o ícone no dock é o mesmo do menu.
+5. Abrir a câmera "Vision" no Chrome (ou no Meet) muda o selo para "em uso"; fechar volta para "pronta".
+6. Configurações > "Iniciar ao entrar na sessão", sair e entrar de novo: o Vision abre minimizado.
+7. `sudo apt remove vision` tira o app e o menu; `sudo apt purge vision` tira também a configuração do módulo.
+   O arquivo do início automático fica em `~/.config/autostart/vision.desktop` (é do seu usuário, o apt não mexe).
+
+### Se algo der errado
+
+| Sintoma | O que fazer |
+|---|---|
+| `apt` não acha `libicu74` ou `libgtk-3-0t64` | o pacote foi feito para o Ubuntu 24.04; me diga a versão (`lsb_release -a`) |
+| Aviso `could not load v4l2loopback now` | Secure Boot (seção acima) ou falta do header do kernel: `sudo apt install linux-headers-$(uname -r)` e `sudo dpkg-reconfigure v4l2loopback-dkms` |
+| Aviso `v4l2loopback was already loaded with other options` | feche os apps de câmera e rode `sudo modprobe -r v4l2loopback && sudo modprobe v4l2loopback`, ou reinicie |
+| Ícone genérico no dock | me mande `xprop WM_CLASS` clicando na janela e o `echo $XDG_SESSION_TYPE` |
+| O selo nunca mostra "em uso" | `sudo fuser -v /dev/video10` com o Chrome usando a câmera e me mande a saída |
 
 ## Conferido no build do Linux
 
@@ -440,6 +516,14 @@ porque disputam as portas 5000 e 5001 (o app avisa na barra de estado).
   a barra de estado aguardando o celular na porta 5000. O que só dá para ver na sua máquina: a janela no GNOME (Wayland/XWayland),
   o seletor de arquivos do sistema e a imagem real do celular e da webcam.
 
+- Fase 6, sem tela e sem módulo do kernel: os dois pacotes foram montados e instalados com `apt install` num
+  Ubuntu 24.04 (contêiner), que puxou `v4l2loopback-dkms` e `dkms`; o `vision-cpu` foi trocado pelo `vision` sem
+  conflito e o `purge` tirou tudo, incluindo a configuração do módulo. O lançador passa no `desktop-file-validate`,
+  o `vision` instalado abriu no Xvfb com WM_CLASS `vision` e o `vision-cli --help` rodou. O `modprobe` falhou como
+  esperado (contêiner sem módulos) e o pacote mostrou o aviso. Há testes do selo "em uso" com um processo de
+  verdade abrindo o arquivo e com um `/proc` de mentira, e do botão "Verificar agora". O que só dá para ver na
+  sua máquina: a DKMS compilando para o seu kernel, o Secure Boot, o menu e o dock do GNOME.
+
 ## Mudanças em relação ao original
 
 Exigido pela GPL-3.0 (seção 5a): arquivos modificados a partir do Vision 2.1.1 (commit 6a6ce0f).
@@ -468,3 +552,8 @@ Exigido pela GPL-3.0 (seção 5a): arquivos modificados a partir do Vision 2.1.1
   para o Linux, `Settings.StartWithWindows` virou `Settings.StartWithSystem`, novo `Help.VirtualCamModule` e
   `App.PortInUse`, `VirtualCam.CreateFailed` removido (11 idiomas). Removidos o app WPF (`src/Vision.Desktop`),
   o instalador do Windows (`installer/`) e a Softcam (`third_party/softcam`).
+- 2026-12-15, fase 6: pacote .deb (`packaging/linux`: `build-deb.sh`, `vision.desktop`, ícones, configuração do
+  v4l2loopback, `postinst`, `copyright`) e job `package` no CI; selo "em uso" da câmera virtual por `/proc`
+  (`DeviceReaders`, `V4l2LoopbackCamera.IsConnected`); versão instalada e botão "Verificar agora" (página de
+  versões) nas Configurações; WM_CLASS `vision` no X11; novos textos `Help.PhoneFirewall` e
+  `Settings.UpdatesInfo` (11 idiomas).

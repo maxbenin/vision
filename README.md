@@ -4,6 +4,8 @@
 > [Vision](https://github.com/adamosmanski/Vision), criado por Adam Osmański, distribuído sob a
 > mesma licença GPL-3.0. O texto abaixo é o README original, que descreve o app do Windows.
 > Estado do porte, como compilar no Ubuntu e o que mudou: [docs/linux.md](docs/linux.md).
+> Para instalar no Ubuntu 24.04, monte o pacote com `packaging/linux/build-deb.sh` e instale com
+> `sudo apt install ./artifacts/vision_<versão>_amd64.deb` (detalhes na seção "Fase 6" do mesmo arquivo).
 
 [![Downloads](https://img.shields.io/github/downloads/adamosmanski/Vision/total)](https://github.com/adamosmanski/Vision/releases)
 [![Release](https://img.shields.io/github/v/release/adamosmanski/Vision?include_prereleases)](https://github.com/adamosmanski/Vision/releases)

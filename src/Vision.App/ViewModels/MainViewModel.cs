@@ -57,6 +57,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     public const string RepositoryUrl = "https://github.com/maxbenin/vision";
     public const string OriginalRepositoryUrl = "https://github.com/adamosmanski/Vision";
+    public const string ReleasesUrl = RepositoryUrl + "/releases";
     public const string SupportUrl = "https://buycoffee.to/laos144";
 
     private static readonly string?[] LanguageCodes = [null, .. Loc.Languages.Select(l => l.Code)];
@@ -291,8 +292,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string AppVersion { get; } = "Vision " + (Assembly.GetEntryAssembly()?
-        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? string.Empty);
+    private static readonly string VersionNumber = Assembly.GetEntryAssembly()?
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? string.Empty;
+
+    public string AppVersion { get; } = "Vision " + VersionNumber;
+
+    /// <summary>Versão instalada e onde saem as novas (o .deb não se atualiza sozinho).</summary>
+    public LocalizedText UpdatesInfo { get; } = new(() => Loc.T("Settings.UpdatesInfo", VersionNumber));
 
     /// <summary>Liga rede, câmera virtual e fonte. Chamado quando a janela abre.</summary>
     public void Start()
@@ -341,6 +347,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void OpenRepository() => _services.Urls.Open(RepositoryUrl);
+
+    /// <summary>"Verificar agora": abre a página de versões no navegador.</summary>
+    [RelayCommand]
+    private void CheckForUpdates() => _services.Urls.Open(ReleasesUrl);
 
     [RelayCommand]
     private void OpenSupport() => _services.Urls.Open(SupportUrl);

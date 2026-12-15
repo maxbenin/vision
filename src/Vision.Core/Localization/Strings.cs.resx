@@ -97,6 +97,7 @@
   <data name="Help.Phone" xml:space="preserve"><value>Telefon</value></data>
   <data name="Help.PhoneWifi" xml:space="preserve"><value>Počítač a telefon musí být ve stejné síti Wi-Fi.</value></data>
   <data name="Help.PhonePorts" xml:space="preserve"><value>Porty: 5000 (TCP, video), 5001 (UDP, vyhledávání).</value></data>
+  <data name="Help.PhoneFirewall" xml:space="preserve"><value>Je zapnutý firewall (sudo ufw status)? Povolte porty: sudo ufw allow 5000/tcp a sudo ufw allow 5001/udp</value></data>
   <data name="Help.Shortcuts" xml:space="preserve"><value>Klávesové zkratky</value></data>
   <data name="Help.ShortcutTeleport" xml:space="preserve"><value>T – teleport</value></data>
   <data name="Settings.MirrorTitle" xml:space="preserve"><value>Zrcadlit při výběru zdroje</value></data>
@@ -135,4 +136,5 @@
   <data name="Update.ModeOff" xml:space="preserve"><value>Nehledat aktualizace</value></data>
   <data name="Settings.Updates" xml:space="preserve"><value>Aktualizace</value></data>
   <data name="Settings.CheckNow" xml:space="preserve"><value>Zkontrolovat nyní</value></data>
+  <data name="Settings.UpdatesInfo" xml:space="preserve"><value>Verze {0}. Nové verze vycházejí jako balíčky .deb na stránce vydání.</value></data>
 </root>
