@@ -4,13 +4,17 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using Vision.Desktop.Backgrounds;
-using Vision.Desktop.Effects.Concealment;
-using Vision.Desktop.Segmentation;
+using Microsoft.ML.OnnxRuntime;
+
+using Vision.Core;
+
+using Vision.Core.Backgrounds;
+using Vision.Core.Effects.Concealment;
+using Vision.Core.Segmentation;
 using Vision.Desktop.Services;
-using Vision.Desktop.Settings;
-using Vision.Desktop.Video;
-using Vision.Desktop.Localization;
+using Vision.Core.Settings;
+using Vision.Core.Video;
+using Vision.Core.Localization;
 
 namespace Vision.Desktop.ViewModels;
 
@@ -163,7 +167,8 @@ public sealed partial class BackgroundsViewModel(
         if (_compositor is not null) return;
 
         StatusChanged?.Invoke(Loc.T("Backgrounds.LoadingModel"));
-        var matter = await Task.Run(() => new BackgroundMatter(AppPaths.MattingModel, settings.UseGpu));
+        Action<SessionOptions>? gpu = settings.UseGpu ? static o => o.AppendExecutionProvider_DML(0) : null;
+        var matter = await Task.Run(() => new BackgroundMatter(AppPaths.MattingModel, gpu));
         // TODO [DO ROZWOJU] Zapamiętywanie tła (niewidzialność bez własnego tła) – funkcja wyłączona, do dokończenia w przyszłości.
         // _cleanPlate = new CleanPlateConcealment();
         // _cleanPlate.Captured += () => StatusChanged?.Invoke("Tło zapamiętane – wróć do kadru i naciśnij T");

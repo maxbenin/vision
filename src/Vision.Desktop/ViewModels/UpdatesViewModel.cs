@@ -8,9 +8,9 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using Vision.Desktop.Localization;
+using Vision.Core.Localization;
 using Vision.Desktop.Services;
-using Vision.Desktop.Settings;
+using Vision.Core.Settings;
 
 namespace Vision.Desktop.ViewModels;
 

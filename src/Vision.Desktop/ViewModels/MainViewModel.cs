@@ -8,22 +8,20 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using Vision.Desktop.Localization;
-using Vision.Desktop.Networking;
+using Vision.Core.Engine;
+using Vision.Core.Localization;
 using Vision.Desktop.Services;
-using Vision.Desktop.Settings;
+using Vision.Core.Settings;
+using Vision.Core.Sources;
 using Vision.Desktop.Sources;
-using Vision.Desktop.Video;
+using Vision.Core.Video;
 using Vision.Desktop.VirtualCam;
-using Vision.Protocol;
 
 namespace Vision.Desktop.ViewModels;
 
 public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
-    private readonly FrameReceiver _receiver = new(Ports.Frames);
-    private readonly DiscoveryResponder _discovery = new(Ports.Frames);
-    private readonly FramePipeline _pipeline = new();
+    private readonly VisionEngine _engine;
     private readonly Dispatcher _dispatcher = Application.Current.Dispatcher;
     private readonly DispatcherTimer _statsTimer = new() { Interval = TimeSpan.FromSeconds(1) };
 
@@ -31,18 +29,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly byte[] _previewBuffer = new byte[OutputFormat.BufferSize];
     private readonly byte[] _blankFrame = new byte[OutputFormat.BufferSize];
 
-    private SoftcamCamera? _virtualCamera;
     private int _previewPending;
-    private int _frameCount;
-    private long _byteCount;
+    private volatile bool _previewEnabled;
     private readonly AppSettings _settings = AppSettings.Load();
-    private readonly SemaphoreSlim _switchLock = new(1, 1);
-    private LocalCamera? _camera;
-    private volatile VideoSourceItem _source = VideoSourceItem.Phone;
-    private string _phoneStatus = string.Empty;
-    private volatile bool _outputEnabled;
-    private volatile bool _phoneConnected;
-    private volatile bool _cameraRunning;
     private Func<string> _virtualCameraText = () => string.Empty;
 
     public SourcesViewModel Sources { get; }
@@ -60,14 +49,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Stats = string.Empty;
         VirtualCameraStatus = string.Empty;
 
+        _engine = new VisionEngine(_settings, item => new LocalCamera(item.Id));
+        var pipeline = _engine.Pipeline;
+
         Sources = new SourcesViewModel(_settings);
         Sources.StatusChanged += s => _dispatcher.BeginInvoke(() => Status = s);
-        Sources.SourceChanged += item => _ = SwitchSourceAsync(item);
+        Sources.SourceChanged += item => _ = _engine.SwitchSourceAsync(item);
 
-        Backgrounds = new BackgroundsViewModel(_pipeline, _settings, new FilePickerService());
+        Backgrounds = new BackgroundsViewModel(pipeline, _settings, new FilePickerService());
         Backgrounds.StatusChanged += s => _dispatcher.BeginInvoke(() => Status = s);
 
-        TeleportStyles = new TeleportStylesViewModel(_pipeline.Teleport, _settings);
+        TeleportStyles = new TeleportStylesViewModel(pipeline.Teleport, _settings);
         Updates = new UpdatesViewModel(_settings);
         Backgrounds.PropertyChanged += (_, e) =>
         {
@@ -78,31 +70,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
         };
 
-        _pipeline.StageFailed += message => _dispatcher.BeginInvoke(() =>
+        pipeline.StageFailed += message => _dispatcher.BeginInvoke(() =>
         {
             Backgrounds.Reset();
             Status = message;
         });
-        _receiver.FrameReceived += OnFrameReceived;
-        _receiver.Connected += () =>
-        {
-            _phoneConnected = true;
-            NotifySourceState();
-        };
-        _receiver.Disconnected += () =>
-        {
-            _phoneConnected = false;
-            NotifySourceState();
-            if (_source.IsPhone)
-                ClearOutput();
-        };
-        _receiver.StatusChanged += s => _dispatcher.BeginInvoke(() =>
-        {
-            _phoneStatus = s;
-            if (_source.IsPhone)
-                Status = s;
-        });
-        _pipeline.FrameReady += OnFrameComposed;
+        _engine.StatusChanged += s => _dispatcher.BeginInvoke(() => Status = s);
+        _engine.SourceStateChanged += NotifySourceState;
+        _engine.FrameOutput += OnFrameOutput;
+        _engine.OutputCleared += OnOutputCleared;
         _statsTimer.Tick += (_, _) =>
         {
             UpdateStats();
@@ -272,9 +248,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _settings.LastSource = null;
         }
 
-        StartVirtualCamera();
-        _receiver.Start();
-        _discovery.Start();
+        _engine.Start(CreateVirtualCamera());
         _statsTimer.Start();
         Backgrounds.Load();
         TeleportStyles.Load();
@@ -283,20 +257,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void RotateRight() => _pipeline.RotateClockwise();
+    private void RotateRight() => _engine.Pipeline.RotateClockwise();
 
     [RelayCommand]
-    private void RotateLeft() => _pipeline.RotateCounterClockwise();
+    private void RotateLeft() => _engine.Pipeline.RotateCounterClockwise();
 
     [RelayCommand]
-    private void Mirror() => _pipeline.ToggleMirror();
+    private void Mirror() => _engine.Pipeline.ToggleMirror();
 
     [RelayCommand]
-    private void ResetImage()
-    {
-        _pipeline.ResetRotation();
-        _pipeline.SetMirror(DefaultMirror(_source));
-    }
+    private void ResetImage() => _engine.ResetImage();
 
     [RelayCommand]
     private void TogglePanel(string panel) => ActivePanel = ActivePanel == panel ? null : panel;
@@ -309,13 +279,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void OpenSupport() =>
         Process.Start(new ProcessStartInfo("https://buycoffee.to/laos144") { UseShellExecute = true });
 
-    private bool DefaultMirror(VideoSourceItem source) => source.IsPhone ? _settings.MirrorPhone : _settings.MirrorCameras;
-
-    private void StartVirtualCamera()
+    private SoftcamCamera? CreateVirtualCamera()
     {
+        SoftcamCamera? camera = null;
         try
         {
-            _virtualCamera = new SoftcamCamera();
+            camera = new SoftcamCamera();
             _virtualCameraText = () => Loc.T(IsVirtualCameraInUse ? "VirtualCam.InUse" : "VirtualCam.Active");
             IsVirtualCameraActive = true;
         }
@@ -328,6 +297,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _virtualCameraText = () => Loc.T("VirtualCam.Error", ex.Message);
         }
         VirtualCameraStatus = _virtualCameraText();
+        return camera;
     }
 
     private void OnLanguageChanged()
@@ -335,14 +305,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         VirtualCameraStatus = _virtualCameraText();
         OnPropertyChanged(nameof(TeleportHint));
 
-        if (_source.IsPhone)
-            Status = string.IsNullOrEmpty(_phoneStatus) ? Loc.T("Phone.Waiting") : _phoneStatus;
-        else if (_camera is not null)
-            Status = Loc.T("Camera.Active", _source.Name);
+        if (_engine.DescribeStatus() is { } status)
+            Status = status;
     }
 
     [RelayCommand(CanExecute = nameof(CanTeleport))]
-    private void Teleport() => _pipeline.Teleport.Toggle();
+    private void Teleport() => _engine.Pipeline.Teleport.Toggle();
 
     private bool CanTeleport() => Backgrounds.IsActive;
 
@@ -358,95 +326,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     //
     //     _pipeline.Teleport.Toggle();
     // }
-    private async Task SwitchSourceAsync(VideoSourceItem item)
+    private void OnFrameOutput(byte[] frame)
     {
-        await _switchLock.WaitAsync();
-        try
-        {
-            _source = item;
-            await StopCameraAsync();
-            NotifySourceState();
-            ClearOutput();
-            _pipeline.ResetRotation();
-            _pipeline.SetMirror(DefaultMirror(item));
-
-            if (item.IsPhone)
-            {
-                Status = string.IsNullOrEmpty(_phoneStatus) ? Loc.T("Phone.Waiting") : _phoneStatus;
-                return;
-            }
-
-            Status = Loc.T("Camera.Starting", item.Name);
-            var camera = new LocalCamera();
-            camera.FrameArrived += OnCameraFrame;
-            camera.Failed += message =>
-            {
-                _cameraRunning = false;
-                NotifySourceState();
-                ClearOutput();
-                _dispatcher.BeginInvoke(() => Status = Loc.T("Camera.Stopped", message));
-            };
-
-            try
-            {
-                await camera.StartAsync(item.Id);
-                _camera = camera;
-                _cameraRunning = true;
-                NotifySourceState();
-                Status = Loc.T("Camera.Active", item.Name);
-            }
-            catch (Exception ex)
-            {
-                camera.FrameArrived -= OnCameraFrame;
-                await camera.DisposeAsync();
-                Status = Loc.T("Camera.StartFailed", ex.Message);
-            }
-        }
-        finally
-        {
-            _switchLock.Release();
-        }
-    }
-
-    private async Task StopCameraAsync()
-    {
-        if (_camera is null) return;
-
-        _cameraRunning = false;
-        _camera.FrameArrived -= OnCameraFrame;
-        await _camera.DisposeAsync();
-        _camera = null;
-    }
-
-    private void OnCameraFrame(byte[] bgra, int width, int height)
-    {
-        _outputEnabled = true;
-        Interlocked.Increment(ref _frameCount);
-        _pipeline.SubmitRaw(bgra, width, height);
-    }
-
-    private void OnFrameReceived(byte[] jpeg, int deviceRotation)
-    {
-        if (!_source.IsPhone) return;
-
-        _outputEnabled = true;
-        Interlocked.Increment(ref _frameCount);
-        Interlocked.Add(ref _byteCount, jpeg.Length);
-        _pipeline.Submit(jpeg, deviceRotation);
-    }
-
-    private void OnFrameComposed(byte[] frame)
-    {
-        if (!_outputEnabled) return;
-
-        _virtualCamera?.Send(frame);
-
+        _previewEnabled = true;
         if (Interlocked.Exchange(ref _previewPending, 1) == 1) return;
 
         Buffer.BlockCopy(frame, 0, _previewBuffer, 0, OutputFormat.BufferSize);
         _dispatcher.BeginInvoke(() =>
         {
-            if (_outputEnabled)
+            if (_previewEnabled)
             {
                 _previewBitmap.WritePixels(
                     new Int32Rect(0, 0, OutputFormat.Width, OutputFormat.Height),
@@ -456,15 +344,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         });
     }
 
-    public bool IsSourceConnected => _source.IsPhone ? _phoneConnected : _cameraRunning;
+    public bool IsSourceConnected => _engine.IsSourceConnected;
 
     private void NotifySourceState() =>
         _dispatcher.BeginInvoke(() => OnPropertyChanged(nameof(IsSourceConnected)));
 
-    private void ClearOutput()
+    private void OnOutputCleared()
     {
-        _outputEnabled = false;
-        _virtualCamera?.Send(_blankFrame);
+        _previewEnabled = false;
         _dispatcher.BeginInvoke(() => _previewBitmap.WritePixels(
             new Int32Rect(0, 0, OutputFormat.Width, OutputFormat.Height),
             _blankFrame, OutputFormat.Stride, 0));
@@ -472,18 +359,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void UpdateVirtualCameraUsage()
     {
-        if (_virtualCamera is null) return;
-
-        bool inUse;
-        try
-        {
-            inUse = _virtualCamera.IsConnected;
-        }
-        catch (EntryPointNotFoundException)
-        {
-            return;
-        }
-
+        if (_engine.IsVirtualCameraInUse() is not { } inUse) return;
         if (inUse == IsVirtualCameraInUse) return;
         IsVirtualCameraInUse = inUse;
         VirtualCameraStatus = _virtualCameraText();
@@ -491,26 +367,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void UpdateStats()
     {
-        var frames = Interlocked.Exchange(ref _frameCount, 0);
-        var bytes = Interlocked.Exchange(ref _byteCount, 0); 
-        var bandwidth = _source.IsPhone ? $" · {bytes * 8 / 1_000_000.0:F1} Mb/s" : string.Empty;
-        Stats = Loc.T("Stats.Format", frames, bandwidth, _pipeline.ProcessingMs, _pipeline.MattingMs);
+        var stats = _engine.TakeStats();
+        var bandwidth = stats.IsPhone ? $" · {stats.Bytes * 8 / 1_000_000.0:F1} Mb/s" : string.Empty;
+        Stats = Loc.T("Stats.Format", stats.Frames, bandwidth, stats.ProcessingMs, stats.MattingMs);
     }
 
     public void Dispose()
     {
         _statsTimer.Stop();
         Loc.LanguageChanged -= OnLanguageChanged;
-        if (_camera is { } camera)
-        {
-            camera.FrameArrived -= OnCameraFrame;
-            Task.Run(() => camera.DisposeAsync().AsTask()).Wait(TimeSpan.FromSeconds(2));
-        }
-        _receiver.Dispose();
-        _discovery.Dispose();
-        _virtualCamera?.Dispose();
         Backgrounds.Dispose();
-        _pipeline.Dispose();
+        _engine.Dispose();
         Updates.InstallOnExit();
         Updates.Dispose();
     }

@@ -5,13 +5,14 @@ using Windows.Graphics.Imaging;
 using Windows.Media.Capture;
 using Windows.Media.Capture.Frames;
 using Windows.Media.MediaProperties;
-using Vision.Desktop.Localization;
+using Vision.Core.Localization;
+using Vision.Core.Sources;
 
 namespace Vision.Desktop.Sources;
 
 public sealed record CameraInfo(string Id, string Name);
 
-public sealed class LocalCamera : IAsyncDisposable
+public sealed class LocalCamera(string groupId) : IVideoSource
 {
     private const uint PreferredWidth = 1280;
     private const uint PreferredHeight = 720;
@@ -22,7 +23,7 @@ public sealed class LocalCamera : IAsyncDisposable
     private MediaFrameReader? _reader;
     private byte[] _buffer = [];
 
-    public event Action<byte[], int, int>? FrameArrived;
+    public event Action<VideoFrame>? FrameArrived;
     public event Action<string>? Failed;
 
     public static async Task<IReadOnlyList<CameraInfo>> FindAllAsync()
@@ -35,7 +36,7 @@ public sealed class LocalCamera : IAsyncDisposable
             .ToList();
     }
 
-    public async Task StartAsync(string groupId)
+    public async Task StartAsync(CancellationToken cancellationToken = default)
     {
         var group = await MediaFrameSourceGroup.FromIdAsync(groupId)
             ?? throw new InvalidOperationException(Loc.T("Camera.Unavailable"));
@@ -125,7 +126,7 @@ public sealed class LocalCamera : IAsyncDisposable
                 _buffer = new byte[size];
 
             bitmap.CopyToBuffer(_buffer.AsBuffer());
-            FrameArrived?.Invoke(_buffer, bitmap.PixelWidth, bitmap.PixelHeight);
+            FrameArrived?.Invoke(new VideoFrame(_buffer, bitmap.PixelWidth, bitmap.PixelHeight, PixelFormat.Bgra32));
         }
         finally
         {

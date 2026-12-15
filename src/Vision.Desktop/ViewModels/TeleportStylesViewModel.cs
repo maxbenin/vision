@@ -3,10 +3,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using Vision.Desktop.Effects.Teleport;
-using Vision.Desktop.Effects.Teleport.Styles;
-using Vision.Desktop.Localization;
-using Vision.Desktop.Settings;
+using Vision.Core.Effects.Teleport;
+using Vision.Core.Effects.Teleport.Styles;
+using Vision.Core.Localization;
+using Vision.Core.Settings;
 
 namespace Vision.Desktop.ViewModels;
 
