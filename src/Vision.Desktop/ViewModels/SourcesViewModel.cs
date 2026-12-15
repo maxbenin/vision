@@ -3,9 +3,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using Vision.Desktop.Settings;
+using Vision.Core.Settings;
+using Vision.Core.Sources;
 using Vision.Desktop.Sources;
-using Vision.Desktop.Localization;
+using Vision.Core.Localization;
 
 namespace Vision.Desktop.ViewModels;
 

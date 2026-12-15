@@ -1,7 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Markup;
 
-using Vision.Desktop.Localization;
+using Vision.Core.Localization;
 using Vision.Desktop.ViewModels;
 
 namespace Vision.Desktop.Views;

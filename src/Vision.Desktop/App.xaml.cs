@@ -1,7 +1,7 @@
 using System.Windows;
 
-using Vision.Desktop.Localization;
-using Vision.Desktop.Settings;
+using Vision.Core.Localization;
+using Vision.Core.Settings;
 
 namespace Vision.Desktop;
 

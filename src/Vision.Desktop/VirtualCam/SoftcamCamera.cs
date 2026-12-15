@@ -2,12 +2,13 @@
 using System.Collections.Generic;
 using System.Text;
 
-using Vision.Desktop.Video;
-using Vision.Desktop.Localization;
+using Vision.Core.Video;
+using Vision.Core.Localization;
+using Vision.Core.VirtualCam;
 
 namespace Vision.Desktop.VirtualCam;
 
-public sealed class SoftcamCamera : IDisposable
+public sealed class SoftcamCamera : IVirtualCamera
 {
     private readonly nint _handle;
     private readonly Lock _lock = new();

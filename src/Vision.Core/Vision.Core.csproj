@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Núcleo multiplataforma do Vision: protocolo de rede, pipeline de vídeo,
+    segmentação (ONNX Runtime), fundos, efeitos, configurações e traduções.
+    Não depende de WPF nem de APIs exclusivas do Windows.
+
+    Os pacotes nativos ficam a cargo de cada app:
+    - OpenCV: OpenCvSharp4.runtime.win (Windows) ou OpenCvSharp4.official.runtime.linux-x64 (Linux).
+    - ONNX Runtime: Microsoft.ML.OnnxRuntime (CPU), .DirectML (Windows) ou .Gpu.Linux (CUDA).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Vision.Core</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Qualquer uso de API exclusiva do Windows (CA1416) quebra o build do núcleo. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CA1416</WarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.24.4" />
+    <PackageReference Include="OpenCvSharp4" Version="4.14.0.20261127" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Vision.Protocol\Vision.Protocol.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vision.Core.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Assets\Backgrounds\black.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Assets\Models\rvm_mobilenetv3_fp32.onnx">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>

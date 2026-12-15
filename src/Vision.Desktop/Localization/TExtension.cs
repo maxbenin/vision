@@ -1,6 +1,8 @@
 using System.Windows.Data;
 using System.Windows.Markup;
 
+using Vision.Core.Localization;
+
 namespace Vision.Desktop.Localization;
 
 [MarkupExtensionReturnType(typeof(object))]
