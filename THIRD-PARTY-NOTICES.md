@@ -36,3 +36,9 @@ Componentes usados pelo build do Linux (ver [docs/linux.md](docs/linux.md)). Cad
 | FFmpeg (dentro do runtime do OpenCV para Linux) | leitura de fundos em vídeo | LGPL-2.1 ou posterior | https://ffmpeg.org |
 | ONNX Runtime (CPU; CUDA opcional) | execução do modelo de segmentação | MIT | https://github.com/microsoft/onnxruntime |
 | v4l2loopback | câmera virtual (módulo do kernel instalado à parte, não distribuído aqui) | GPL-2.0 | https://github.com/umlaeute/v4l2loopback |
+| Avalonia (com SkiaSharp e HarfBuzzSharp) | interface gráfica do app `vision` | MIT | https://github.com/AvaloniaUI/Avalonia |
+| Inter (Avalonia.Fonts.Inter) | fonte da interface | OFL-1.1 | https://github.com/rsms/inter |
+| CommunityToolkit.Mvvm | MVVM | MIT | https://github.com/CommunityToolkit/dotnet |
+
+O app do Windows (WPF, Softcam/DirectShow, ONNX Runtime DirectML) foi removido deste repositório na fase 5;
+as linhas acima, em polonês, descrevem o app original e continuam válidas para ele.

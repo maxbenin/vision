@@ -5,6 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="App.Starting" xml:space="preserve"><value>Spouštění...</value></data>
+  <data name="App.PortInUse" xml:space="preserve"><value>Port {0}/tcp nebo {1}/udp je už obsazený. Neběží Vision už?</value></data>
   <data name="Teleport.HintReady" xml:space="preserve"><value>Teleport ve zvoleném stylu (T)</value></data>
   <data name="Teleport.HintNeedsBackground" xml:space="preserve"><value>Pro teleport zvolte vlastní pozadí</value></data>
   <data name="Startup.Failed" xml:space="preserve"><value>Automatické spuštění nelze změnit: {0}</value></data>
@@ -12,9 +13,8 @@
   <data name="Matting.Cpu" xml:space="preserve"><value>Procesor (CPU)</value></data>
   <data name="VirtualCam.Active" xml:space="preserve"><value>Virtuální kamera připravena</value></data>
   <data name="VirtualCam.InUse" xml:space="preserve"><value>Virtuální kamera se používá</value></data>
-  <data name="VirtualCam.Missing" xml:space="preserve"><value>Chybí virtuální kamera (softcam.dll)</value></data>
+  <data name="VirtualCam.Missing" xml:space="preserve"><value>Chybí virtuální kamera – načtěte modul v4l2loopback (viz Nápověda)</value></data>
   <data name="VirtualCam.Error" xml:space="preserve"><value>Virtuální kamera: {0}</value></data>
-  <data name="VirtualCam.CreateFailed" xml:space="preserve"><value>Softcam nedokázal vytvořit kameru. Nepoužívá ji už jiná aplikace?</value></data>
   <data name="Phone.Waiting" xml:space="preserve"><value>Čekání na telefon</value></data>
   <data name="Phone.WaitingPort" xml:space="preserve"><value>Čekání na telefon (port {0})</value></data>
   <data name="Phone.Connected" xml:space="preserve"><value>Připojeno k {0}</value></data>
@@ -88,11 +88,12 @@
   <data name="Ui.Support" xml:space="preserve"><value>☕ Kup mi kávu</value></data>
   <data name="Ui.SupportHint" xml:space="preserve"><value>Vision je zdarma. Pokud vám pomáhá, můžete projekt podpořit.</value></data>
   <data name="Help.VirtualCam" xml:space="preserve"><value>Virtuální kamera</value></data>
-  <data name="Help.VirtualCamPick" xml:space="preserve"><value>V Teams, Zoomu nebo Discordu zvolte kameru „DirectShow Softcam“.</value></data>
+  <data name="Help.VirtualCamPick" xml:space="preserve"><value>V Teams, Zoomu, Discordu nebo v prohlížeči zvolte kameru „Vision“.</value></data>
   <data name="Help.VirtualCamOrder" xml:space="preserve"><value>Nejdříve spusťte Vision, potom aplikaci pro hovory.</value></data>
+  <data name="Help.VirtualCamModule" xml:space="preserve"><value>Pokud kamera chybí: sudo apt install v4l2loopback-dkms a potom sudo modprobe v4l2loopback devices=1 video_nr=10 card_label=Vision exclusive_caps=1</value></data>
   <data name="Help.LocalCamera" xml:space="preserve"><value>Kamera počítače</value></data>
   <data name="Help.LocalCameraOne" xml:space="preserve"><value>Kameru může najednou používat jen jedna aplikace – nevybírejte ji zároveň v Teams.</value></data>
-  <data name="Help.LocalCameraPrivacy" xml:space="preserve"><value>Žádný obraz? V nastavení ochrany osobních údajů ve Windows povolte desktopovým aplikacím přístup ke kameře.</value></data>
+  <data name="Help.LocalCameraPrivacy" xml:space="preserve"><value>Žádný obraz? Přidejte svého uživatele do skupiny video (sudo usermod -aG video $USER) a znovu se přihlaste.</value></data>
   <data name="Help.Phone" xml:space="preserve"><value>Telefon</value></data>
   <data name="Help.PhoneWifi" xml:space="preserve"><value>Počítač a telefon musí být ve stejné síti Wi-Fi.</value></data>
   <data name="Help.PhonePorts" xml:space="preserve"><value>Porty: 5000 (TCP, video), 5001 (UDP, vyhledávání).</value></data>
@@ -102,7 +103,7 @@
   <data name="Settings.MirrorCameras" xml:space="preserve"><value>Kamery počítače</value></data>
   <data name="Settings.MirrorPhone" xml:space="preserve"><value>Telefon</value></data>
   <data name="Settings.Startup" xml:space="preserve"><value>Spuštění</value></data>
-  <data name="Settings.StartWithWindows" xml:space="preserve"><value>Spouštět s Windows</value></data>
+  <data name="Settings.StartWithSystem" xml:space="preserve"><value>Spouštět po přihlášení</value></data>
   <data name="Settings.StartMinimized" xml:space="preserve"><value>Spouštět minimalizovaně</value></data>
   <data name="Settings.Remember" xml:space="preserve"><value>Pamatovat si poslední pozadí a zdroj</value></data>
   <data name="Settings.Output" xml:space="preserve"><value>Výstup</value></data>

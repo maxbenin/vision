@@ -13,7 +13,7 @@ licença. O alvo é o Ubuntu; o app Android (`src/Vision.Mobile`) não muda.
 | 2. Celular até a câmera virtual | app de console `vision-cli` escrevendo no `/dev/video10` | feita no código; falta conferir no Ubuntu com o módulo e o celular (abaixo) |
 | 3. Webcam do computador | webcam V4L2 como fonte no `vision-cli`, junto do celular | feita no código; falta conferir com uma webcam de verdade (abaixo) |
 | 4. Fundos e efeitos | fundos de imagem e vídeo, segmentação RVM na CPU ou na GPU NVIDIA (CUDA), os 13 teletransportes, tempo por quadro | feita no código; falta conferir na sua máquina, com a RTX (abaixo) |
-| 5. Interface Avalonia | app gráfico | a fazer |
+| 5. Interface Avalonia | app gráfico `vision` no lugar do app WPF, que foi removido | feita no código; falta abrir na sua sessão do Ubuntu (abaixo) |
 | 6. Pacote .deb | instalação e câmera virtual automáticas | a fazer |
 
 ## Estrutura
@@ -24,7 +24,7 @@ licença. O alvo é o Ubuntu; o app Android (`src/Vision.Mobile`) não muda.
   - `Sources/IVideoSource`: contrato da fonte local (webcam). No Linux vira V4L2 na fase 3.
   - `VirtualCam/IVirtualCamera`: contrato da câmera virtual. No Linux vira v4l2loopback na fase 2.
   - `Segmentation/BackgroundMatter`: o provedor de GPU agora é passado de fora (`ExecutionProviders.Cuda` no Linux); sem GPU, roda na CPU e guarda o motivo em `ProviderError`.
-  - `Backgrounds/BackgroundController` (fase 4): liga e troca o fundo e dispara o teletransporte, sem interface. Antes isso morava no `BackgroundsViewModel` do WPF; agora o `vision-cli` usa, e o app da fase 5 vai usar.
+  - `Backgrounds/BackgroundController` (fase 4): liga e troca o fundo e dispara o teletransporte, sem interface. Antes isso morava no `BackgroundsViewModel` do WPF; agora o `vision-cli` e o app gráfico usam.
   - `Backgrounds/BackgroundLibrary`: miniaturas em PNG geradas com OpenCV, sem imagens do WPF.
 - `src/Vision.Linux` (novo): o que é só do Linux. Na fase 3, a webcam:
   - `Sources/V4l2CameraFinder`: lista as webcams pelo `/sys/class/video4linux`, só nós de captura (tira o nó de metadados das webcams USB) e sem a câmera virtual do v4l2loopback. O id de cada webcam é o link de `/dev/v4l/by-id`, que não muda ao replugar.
@@ -36,8 +36,20 @@ licença. O alvo é o Ubuntu; o app Android (`src/Vision.Mobile`) não muda.
   - `VirtualCam/FfmpegVirtualCamera`: caminho de reserva que manda os quadros para o ffmpeg escrever no mesmo dispositivo.
   - As duas escrevem 30 quadros por segundo numa thread própria, repetindo o último quadro, como a Softcam faz no Windows.
 - `src/Vision.Cli` (novo): app de terminal `vision-cli` (celular ou webcam -> `VisionEngine` com fundo e efeitos -> câmera virtual).
-- `src/Vision.Desktop`: app WPF original, mantido só como referência para a interface da fase 5. Ele usa o `Vision.Core` e ainda compila (no Linux, com `EnableWindowsTargeting`), mas não faz parte do build do Linux. Desde a fase 4 o núcleo usa o ONNX Runtime 1.32, e o DirectML do Windows parou na 1.24.4, então a segmentação dele no Windows não deve mais funcionar. Ele sai na fase 5.
+- `src/Vision.App` (fase 5): app gráfico `vision` em Avalonia 12, no lugar do app WPF. Mesma janela (barra de fontes,
+  prévia com rotação, espelho e teletransporte, painéis de fundos, teletransporte, ajuda e configurações, barra de
+  estado), mesmas cores e os mesmos textos nos 11 idiomas. Os ícones da fonte Segoe, que só existe no Windows, viraram
+  caracteres Unicode. A janela usa a moldura do sistema (GNOME, KDE) em vez da moldura desenhada pelo app.
+  - `ViewModels/*`: portados do WPF; a lógica de fundos agora fica no `BackgroundController` do núcleo.
+  - `Services/AvaloniaFilePickerService`: seletor de arquivos do sistema (portal do desktop quando existe).
+- `src/Vision.Linux/Desktop/AutostartEntry` (fase 5): "Iniciar ao entrar na sessão" grava
+  `~/.config/autostart/vision.desktop` (padrão freedesktop), no lugar da chave Run do registro do Windows.
+- O app WPF (`src/Vision.Desktop`), o instalador do Windows (`installer/vision.iss`) e a DLL da Softcam
+  (`third_party/softcam`) foram removidos na fase 5, como combinado (sem app para Windows). Continuam no
+  repositório original e no histórico do git (commit anterior à fase 5).
 - `tests/Vision.Core.Tests` (novo): testes do núcleo que rodam de verdade no Linux, com o OpenCV e o ONNX Runtime nativos.
+- `tests/Vision.App.Tests` (fase 5): a janela de verdade aberta sem tela (Avalonia.Headless com Skia), clicando com
+  o mouse e conferindo o que aparece.
 - `tests/Vision.Linux.Tests` (novo): estruturas e números de ioctl do V4L2 conferidos contra o kernel, conversão para YU12,
   ritmo de 30 fps, o caminho do ffmpeg e o caminho inteiro da fase 2 (rede -> motor -> saída YU12), com um arquivo comum
   no lugar do dispositivo.
@@ -344,6 +356,56 @@ Feita no seu Ubuntu, com a câmera virtual funcionando (fases 2 e 3):
 | Fundo de vídeo não abre | o OpenCV usa o FFmpeg embutido; teste o mesmo arquivo com `ffprobe arquivo.mp4` e me mande o codec |
 | Bordas da pessoa piscando | é o modelo; conte em que luz e com qual fundo acontece |
 
+## Fase 5: app gráfico (`vision`)
+
+![Janela do Vision no Linux, com uma webcam de teste e o painel de teletransporte](images/vision-app.png)
+
+A imagem acima foi capturada pelo teste da janela, sem tela, com uma webcam de mentira. Os emojis dos estilos
+aparecem em preto e branco porque o ambiente de build não usa a fonte colorida; no Ubuntu com interface gráfica,
+a fonte Noto Color Emoji já vem instalada.
+
+### Rodar
+
+```bash
+dotnet run --project src/Vision.App -c Release
+```
+
+Ou, depois de compilar, `src/Vision.App/bin/Release/net10.0/vision`. Sem placa NVIDIA, use `-p:VisionCuda=false`
+para não baixar o ONNX Runtime com CUDA. O app usa a mesma câmera virtual (`/dev/video10`, seção do
+v4l2loopback), o mesmo `~/.config/Vision/settings.json` e os mesmos fundos do `vision-cli`; não abra os dois juntos,
+porque disputam as portas 5000 e 5001 (o app avisa na barra de estado).
+
+### O que mudou em relação ao app do Windows
+
+- Câmera virtual: o selo no alto à direita mostra "Câmera virtual pronta" ou, sem o módulo, "Câmera virtual ausente"
+  e o comando para carregá-lo na Ajuda (dá para selecionar e copiar). "Em uso" ainda não aparece, porque o
+  v4l2loopback não conta quem está lendo; isso é da fase 6.
+- Início automático: grava ou apaga `~/.config/autostart/vision.desktop`, que abre o app minimizado.
+- Atualizações: o atualizador do Windows (baixar e instalar) foi tirado. Na fase 6 vira um aviso com link para a
+  página de versões.
+- O botão do GitHub abre este repositório (o porte); o original está no topo do README.
+
+### Lista para dar a fase 5 como pronta
+
+1. `dotnet run --project src/Vision.App -c Release` abre a janela, com a fonte "Celular (Wi-Fi)" e o selo da câmera virtual.
+2. Com o módulo carregado, o selo fica cinza ("pronta"); sem ele, vermelho, e a Ajuda mostra o comando.
+3. O celular conecta (bolinha verde na barra de estado) e a imagem aparece na prévia e na câmera "Vision" do Chrome.
+4. A webcam aparece na lista de fontes; o botão ⟳ relista depois de plugar outra.
+5. Painel de fundos: escolher uma imagem liga o fundo; "Adicionar fundo" abre o seletor de arquivos e copia o arquivo para `~/.config/Vision/Backgrounds`.
+6. Com fundo, o botão Teletransporte e a tecla T funcionam; sem fundo, o botão fica apagado com a dica.
+7. Configurações: trocar o idioma muda a janela na hora; "Iniciar ao entrar na sessão" cria o arquivo em `~/.config/autostart`; GPU ou CPU troca o provedor (veja a barra de estado).
+8. Fechar e abrir de novo lembra fonte, fundo e estilo.
+
+### Se algo der errado
+
+| Sintoma | O que fazer |
+|---|---|
+| Janela não abre, erro de `libSkiaSharp` ou `libICE`/`libSM` | `sudo apt install -y libice6 libsm6 libfontconfig1` (o Ubuntu com interface já tem) |
+| Janela abre no Wayland com borrão ou sem moldura | o Avalonia usa o XWayland; me mande o `echo $XDG_SESSION_TYPE` e uma captura |
+| Emojis dos estilos aparecem como quadrados | `sudo apt install -y fonts-noto-color-emoji` |
+| "Adicionar fundo" não abre nada | sem o portal do desktop, o Avalonia usa o seletor próprio; me diga o ambiente (GNOME, KDE, outro) |
+| Barra de estado diz que a porta 5000 está em uso | feche o `vision-cli` ou outro Vision aberto |
+
 ## Conferido no build do Linux
 
 - O runtime oficial do OpenCvSharp para linux-x64 (4.14.0.20261127) traz FFmpeg e V4L2
@@ -370,6 +432,14 @@ Feita no seu Ubuntu, com a câmera virtual funcionando (fases 2 e 3):
   passando por sumir, escondido e aparecer, e de um ciclo completo de teletransporte pelo compositor com o RVM de
   verdade. O que só dá para ver na sua máquina: o CUDA na RTX 5070 Ti e a qualidade do recorte com uma pessoa real.
 
+- Fase 5, sem tela e sem câmera: os testes abrem a janela com o Avalonia.Headless e o Skia, clicam nos botões da barra
+  lateral com o mouse e conferem a câmera virtual ausente e pronta, a troca de idioma na hora (pt), o botão de
+  teletransporte apagado sem fundo e aceso com um fundo de verdade (RVM na CPU) e a tecla T, o arquivo do início
+  automático, a importação de um fundo com miniatura e a prévia de uma webcam de mentira desenhada na janela. O
+  binário `vision` também abriu num X11 virtual (Xvfb) sem o módulo, com o selo de câmera virtual ausente e
+  a barra de estado aguardando o celular na porta 5000. O que só dá para ver na sua máquina: a janela no GNOME (Wayland/XWayland),
+  o seletor de arquivos do sistema e a imagem real do celular e da webcam.
+
 ## Mudanças em relação ao original
 
 Exigido pela GPL-3.0 (seção 5a): arquivos modificados a partir do Vision 2.1.1 (commit 6a6ce0f).
@@ -392,3 +462,9 @@ Exigido pela GPL-3.0 (seção 5a): arquivos modificados a partir do Vision 2.1.1
   teletransporte no `vision-cli` (`--background`, `--list-backgrounds`, `--teleport`, `--teleport-color`,
   `--list-teleports`, `--gpu`, teclas `b`, `t` e `e`); `--lang` aceita códigos com região (`pt-BR`);
   duas linhas dos sprites do teletransporte trocadas para não gerar aviso do analisador do OpenCvSharp.
+- 2026-12-15, fase 5: app gráfico em Avalonia (`src/Vision.App`, ViewModels e janela portados do WPF) e testes
+  da janela (`tests/Vision.App.Tests`); início automático pelo `~/.config/autostart` (`AutostartEntry`);
+  `BackgroundLibrary.FilePatterns` no lugar do filtro de diálogo do WPF; textos da ajuda e da câmera virtual
+  para o Linux, `Settings.StartWithWindows` virou `Settings.StartWithSystem`, novo `Help.VirtualCamModule` e
+  `App.PortInUse`, `VirtualCam.CreateFailed` removido (11 idiomas). Removidos o app WPF (`src/Vision.Desktop`),
+  o instalador do Windows (`installer/`) e a Softcam (`third_party/softcam`).

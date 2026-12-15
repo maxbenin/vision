@@ -5,6 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="App.Starting" xml:space="preserve"><value>起動しています...</value></data>
+  <data name="App.PortInUse" xml:space="preserve"><value>ポート {0}/tcp または {1}/udp は既に使用中です。Vision がすでに起動していませんか?</value></data>
   <data name="Teleport.HintReady" xml:space="preserve"><value>選択したスタイルでテレポート (T)</value></data>
   <data name="Teleport.HintNeedsBackground" xml:space="preserve"><value>テレポートを使うにはカスタム背景を選択してください</value></data>
   <data name="Startup.Failed" xml:space="preserve"><value>自動起動を変更できませんでした: {0}</value></data>
@@ -12,9 +13,8 @@
   <data name="Matting.Cpu" xml:space="preserve"><value>プロセッサ (CPU)</value></data>
   <data name="VirtualCam.Active" xml:space="preserve"><value>仮想カメラ準備完了</value></data>
   <data name="VirtualCam.InUse" xml:space="preserve"><value>仮想カメラ使用中</value></data>
-  <data name="VirtualCam.Missing" xml:space="preserve"><value>仮想カメラが見つかりません (softcam.dll)</value></data>
+  <data name="VirtualCam.Missing" xml:space="preserve"><value>仮想カメラが見つかりません – v4l2loopback モジュールを読み込んでください (ヘルプを参照)</value></data>
   <data name="VirtualCam.Error" xml:space="preserve"><value>仮想カメラ: {0}</value></data>
-  <data name="VirtualCam.CreateFailed" xml:space="preserve"><value>Softcam がカメラを作成できませんでした。別のアプリが使用中ではありませんか?</value></data>
   <data name="Phone.Waiting" xml:space="preserve"><value>スマートフォンを待機中</value></data>
   <data name="Phone.WaitingPort" xml:space="preserve"><value>スマートフォンを待機中 (ポート {0})</value></data>
   <data name="Phone.Connected" xml:space="preserve"><value>{0} に接続しました</value></data>
@@ -88,11 +88,12 @@
   <data name="Ui.Support" xml:space="preserve"><value>☕ コーヒーをおごる</value></data>
   <data name="Ui.SupportHint" xml:space="preserve"><value>Vision は無料です。役に立ったら、プロジェクトを応援してください。</value></data>
   <data name="Help.VirtualCam" xml:space="preserve"><value>仮想カメラ</value></data>
-  <data name="Help.VirtualCamPick" xml:space="preserve"><value>Teams、Zoom、Discord で「DirectShow Softcam」カメラを選択してください。</value></data>
+  <data name="Help.VirtualCamPick" xml:space="preserve"><value>Teams、Zoom、Discord、またはブラウザーで「Vision」カメラを選択してください。</value></data>
   <data name="Help.VirtualCamOrder" xml:space="preserve"><value>先に Vision を起動し、その後で通話アプリを起動してください。</value></data>
+  <data name="Help.VirtualCamModule" xml:space="preserve"><value>カメラがない場合: sudo apt install v4l2loopback-dkms を実行してから sudo modprobe v4l2loopback devices=1 video_nr=10 card_label=Vision exclusive_caps=1</value></data>
   <data name="Help.LocalCamera" xml:space="preserve"><value>コンピューターのカメラ</value></data>
   <data name="Help.LocalCameraOne" xml:space="preserve"><value>カメラは一度に 1 つのアプリしか使用できません – Teams では選択しないでください。</value></data>
-  <data name="Help.LocalCameraPrivacy" xml:space="preserve"><value>映像が出ない場合は、Windows のプライバシー設定でデスクトップアプリのカメラへのアクセスを許可してください。</value></data>
+  <data name="Help.LocalCameraPrivacy" xml:space="preserve"><value>映像が出ない場合は、ユーザーを video グループに追加し (sudo usermod -aG video $USER)、ログインし直してください。</value></data>
   <data name="Help.Phone" xml:space="preserve"><value>スマートフォン</value></data>
   <data name="Help.PhoneWifi" xml:space="preserve"><value>コンピューターとスマートフォンは同じ Wi-Fi ネットワークに接続してください。</value></data>
   <data name="Help.PhonePorts" xml:space="preserve"><value>ポート: 5000 (TCP、映像)、5001 (UDP、検出)。</value></data>
@@ -102,7 +103,7 @@
   <data name="Settings.MirrorCameras" xml:space="preserve"><value>コンピューターのカメラ</value></data>
   <data name="Settings.MirrorPhone" xml:space="preserve"><value>スマートフォン</value></data>
   <data name="Settings.Startup" xml:space="preserve"><value>起動</value></data>
-  <data name="Settings.StartWithWindows" xml:space="preserve"><value>Windows と同時に起動</value></data>
+  <data name="Settings.StartWithSystem" xml:space="preserve"><value>ログイン時に起動</value></data>
   <data name="Settings.StartMinimized" xml:space="preserve"><value>最小化して起動</value></data>
   <data name="Settings.Remember" xml:space="preserve"><value>最後の背景とソースを記憶する</value></data>
   <data name="Settings.Output" xml:space="preserve"><value>出力</value></data>

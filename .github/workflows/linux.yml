@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Sem a telemetria de build do Avalonia (avaloniaui.net) no CI.
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+
 jobs:
   build-test:
     runs-on: ubuntu-24.04

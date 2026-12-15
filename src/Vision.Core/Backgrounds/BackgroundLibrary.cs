@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 
 using OpenCvSharp;
 using Vision.Core.Localization;
@@ -11,8 +11,9 @@ public static class BackgroundLibrary
     private static readonly string[] VideoExtensions = [".mp4", ".mov", ".avi", ".mkv", ".webm"];
     private const int ThumbnailWidth = 192;
 
-    public static string DialogFilter =>
-        Loc.T("Backgrounds.Filter") + "|" + string.Join(";", ImageExtensions.Concat(VideoExtensions).Select(e => "*" + e));
+    /// <summary>Padrões para o seletor de arquivos ("*.jpg", "*.mp4"...).</summary>
+    public static IReadOnlyList<string> FilePatterns { get; } =
+        ImageExtensions.Concat(VideoExtensions).Select(e => "*" + e).ToArray();
 
     public static List<BackgroundItem> Load()
     {

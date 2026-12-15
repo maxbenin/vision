@@ -5,6 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="App.Starting" xml:space="preserve"><value>Başlatılıyor...</value></data>
+  <data name="App.PortInUse" xml:space="preserve"><value>{0}/tcp veya {1}/udp bağlantı noktası zaten kullanımda. Vision zaten açık mı?</value></data>
   <data name="Teleport.HintReady" xml:space="preserve"><value>Seçilen stille ışınlan (T)</value></data>
   <data name="Teleport.HintNeedsBackground" xml:space="preserve"><value>Işınlanmayı kullanmak için özel bir arka plan seçin</value></data>
   <data name="Startup.Failed" xml:space="preserve"><value>Otomatik başlatma değiştirilemedi: {0}</value></data>
@@ -12,9 +13,8 @@
   <data name="Matting.Cpu" xml:space="preserve"><value>İşlemci (CPU)</value></data>
   <data name="VirtualCam.Active" xml:space="preserve"><value>Sanal kamera hazır</value></data>
   <data name="VirtualCam.InUse" xml:space="preserve"><value>Sanal kamera kullanımda</value></data>
-  <data name="VirtualCam.Missing" xml:space="preserve"><value>Sanal kamera bulunamadı (softcam.dll)</value></data>
+  <data name="VirtualCam.Missing" xml:space="preserve"><value>Sanal kamera bulunamadı – v4l2loopback modülünü yükleyin (Yardım’a bakın)</value></data>
   <data name="VirtualCam.Error" xml:space="preserve"><value>Sanal kamera: {0}</value></data>
-  <data name="VirtualCam.CreateFailed" xml:space="preserve"><value>Softcam kamerayı oluşturamadı. Başka bir uygulama zaten kullanıyor olabilir mi?</value></data>
   <data name="Phone.Waiting" xml:space="preserve"><value>Telefon bekleniyor</value></data>
   <data name="Phone.WaitingPort" xml:space="preserve"><value>Telefon bekleniyor (port {0})</value></data>
   <data name="Phone.Connected" xml:space="preserve"><value>{0} ile bağlantı kuruldu</value></data>
@@ -88,11 +88,12 @@
   <data name="Ui.Support" xml:space="preserve"><value>☕ Bana bir kahve ısmarla</value></data>
   <data name="Ui.SupportHint" xml:space="preserve"><value>Vision ücretsizdir. İşinize yarıyorsa projeyi destekleyebilirsiniz.</value></data>
   <data name="Help.VirtualCam" xml:space="preserve"><value>Sanal kamera</value></data>
-  <data name="Help.VirtualCamPick" xml:space="preserve"><value>Teams, Zoom veya Discord'da “DirectShow Softcam” kamerasını seçin.</value></data>
+  <data name="Help.VirtualCamPick" xml:space="preserve"><value>Teams, Zoom, Discord'da veya tarayıcıda “Vision” kamerasını seçin.</value></data>
   <data name="Help.VirtualCamOrder" xml:space="preserve"><value>Önce Vision'ı, ardından görüşme uygulamanızı açın.</value></data>
+  <data name="Help.VirtualCamModule" xml:space="preserve"><value>Kamera yoksa: sudo apt install v4l2loopback-dkms, ardından sudo modprobe v4l2loopback devices=1 video_nr=10 card_label=Vision exclusive_caps=1</value></data>
   <data name="Help.LocalCamera" xml:space="preserve"><value>Bilgisayar kamerası</value></data>
   <data name="Help.LocalCameraOne" xml:space="preserve"><value>Bir kamerayı aynı anda yalnızca bir uygulama kullanabilir – Teams'te ayrıca seçmeyin.</value></data>
-  <data name="Help.LocalCameraPrivacy" xml:space="preserve"><value>Görüntü yok mu? Windows gizlilik ayarlarında masaüstü uygulamalarının kameraya erişmesine izin verin.</value></data>
+  <data name="Help.LocalCameraPrivacy" xml:space="preserve"><value>Görüntü yok mu? Kullanıcınızı video grubuna ekleyin (sudo usermod -aG video $USER) ve yeniden oturum açın.</value></data>
   <data name="Help.Phone" xml:space="preserve"><value>Telefon</value></data>
   <data name="Help.PhoneWifi" xml:space="preserve"><value>Bilgisayar ve telefon aynı Wi-Fi ağında olmalıdır.</value></data>
   <data name="Help.PhonePorts" xml:space="preserve"><value>Portlar: 5000 (TCP, video), 5001 (UDP, keşif).</value></data>
@@ -102,7 +103,7 @@
   <data name="Settings.MirrorCameras" xml:space="preserve"><value>Bilgisayar kameraları</value></data>
   <data name="Settings.MirrorPhone" xml:space="preserve"><value>Telefon</value></data>
   <data name="Settings.Startup" xml:space="preserve"><value>Başlangıç</value></data>
-  <data name="Settings.StartWithWindows" xml:space="preserve"><value>Windows ile başlat</value></data>
+  <data name="Settings.StartWithSystem" xml:space="preserve"><value>Oturum açınca başlat</value></data>
   <data name="Settings.StartMinimized" xml:space="preserve"><value>Simge durumunda başlat</value></data>
   <data name="Settings.Remember" xml:space="preserve"><value>Son arka planı ve kaynağı hatırla</value></data>
   <data name="Settings.Output" xml:space="preserve"><value>Çıkış</value></data>
