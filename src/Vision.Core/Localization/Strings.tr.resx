@@ -28,8 +28,8 @@
   <data name="Camera.OpenFailed" xml:space="preserve"><value>kamera açılamadı</value></data>
   <data name="Camera.NoColor" xml:space="preserve"><value>kamera renkli görüntü vermiyor</value></data>
   <data name="Camera.ReaderFailed" xml:space="preserve"><value>kamera başlatılamadı ({0})</value></data>
-  <data name="Camera.AccessDenied" xml:space="preserve"><value>kameraya erişim yok – Ayarlar → Gizlilik → Kamera bölümünü kontrol edin</value></data>
-  <data name="Camera.InUse" xml:space="preserve"><value>kamerayı başka bir uygulama (ör. Teams) kullanıyor – orada kapatın ve o uygulamada “DirectShow Softcam” kamerasını seçin</value></data>
+  <data name="Camera.AccessDenied" xml:space="preserve"><value>kamerayı açma izni yok – kullanıcınızı video grubuna ekleyin (sudo usermod -aG video $USER) ve yeniden oturum açın</value></data>
+  <data name="Camera.InUse" xml:space="preserve"><value>kamerayı başka bir uygulama (ör. Teams veya tarayıcı) kullanıyor – orada kapatın ve o uygulamada “Vision” kamerasını seçin</value></data>
   <data name="Camera.Disconnected" xml:space="preserve"><value>kameranın bağlantısı kesildi</value></data>
   <data name="Stats.Format" xml:space="preserve"><value>{0} FPS{1} · işleme {2:F0} ms · arka plan {3:F0} ms</value></data>
   <data name="Source.Phone" xml:space="preserve"><value>Telefon (Wi-Fi)</value></data>

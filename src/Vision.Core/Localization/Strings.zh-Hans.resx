@@ -28,8 +28,8 @@
   <data name="Camera.OpenFailed" xml:space="preserve"><value>无法打开摄像头</value></data>
   <data name="Camera.NoColor" xml:space="preserve"><value>摄像头未提供彩色画面</value></data>
   <data name="Camera.ReaderFailed" xml:space="preserve"><value>无法启动摄像头 ({0})</value></data>
-  <data name="Camera.AccessDenied" xml:space="preserve"><value>无权访问摄像头 – 请检查 设置 → 隐私 → 摄像头</value></data>
-  <data name="Camera.InUse" xml:space="preserve"><value>其他应用 (如 Teams) 正在使用摄像头 – 请在该应用中关闭它，并选择“DirectShow Softcam”摄像头</value></data>
+  <data name="Camera.AccessDenied" xml:space="preserve"><value>没有打开摄像头的权限 – 请将用户加入 video 组 (sudo usermod -aG video $USER) 后重新登录</value></data>
+  <data name="Camera.InUse" xml:space="preserve"><value>其他应用 (如 Teams 或浏览器) 正在使用摄像头 – 请在该应用中关闭它，并选择“Vision”摄像头</value></data>
   <data name="Camera.Disconnected" xml:space="preserve"><value>摄像头已断开</value></data>
   <data name="Stats.Format" xml:space="preserve"><value>{0} FPS{1} · 处理 {2:F0} ms · 背景 {3:F0} ms</value></data>
   <data name="Source.Phone" xml:space="preserve"><value>手机 (Wi-Fi)</value></data>

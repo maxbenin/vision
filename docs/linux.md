@@ -11,7 +11,7 @@ licença. O alvo é o Ubuntu; o app Android (`src/Vision.Mobile`) não muda.
 | 0. Base no Linux | protocolo e testes rodando no Linux, CI no GitHub Actions, câmera virtual via v4l2loopback | feita (a câmera virtual é configurada à mão, abaixo) |
 | 1. Núcleo separado | `src/Vision.Core` com rede, pipeline, segmentação, fundos, efeitos e o `VisionEngine` | feita |
 | 2. Celular até a câmera virtual | app de console `vision-cli` escrevendo no `/dev/video10` | feita no código; falta conferir no Ubuntu com o módulo e o celular (abaixo) |
-| 3. Webcam do computador | fonte V4L2 implementando `IVideoSource` | próxima |
+| 3. Webcam do computador | webcam V4L2 como fonte no `vision-cli`, junto do celular | feita no código; falta conferir com uma webcam de verdade (abaixo) |
 | 4. Fundos e efeitos | CUDA opcional na RTX, medição de tempo por quadro | a fazer |
 | 5. Interface Avalonia | app gráfico | a fazer |
 | 6. Pacote .deb | instalação e câmera virtual automáticas | a fazer |
@@ -25,7 +25,12 @@ licença. O alvo é o Ubuntu; o app Android (`src/Vision.Mobile`) não muda.
   - `VirtualCam/IVirtualCamera`: contrato da câmera virtual. No Linux vira v4l2loopback na fase 2.
   - `Segmentation/BackgroundMatter`: o provedor de GPU agora é passado de fora (DirectML no Windows, `ExecutionProviders.Cuda` no Linux); sem GPU, roda na CPU.
   - `Backgrounds/BackgroundLibrary`: miniaturas em PNG geradas com OpenCV, sem imagens do WPF.
-- `src/Vision.Linux` (novo): o que é só do Linux. Na fase 2, a câmera virtual:
+- `src/Vision.Linux` (novo): o que é só do Linux. Na fase 3, a webcam:
+  - `Sources/V4l2CameraFinder`: lista as webcams pelo `/sys/class/video4linux`, só nós de captura (tira o nó de metadados das webcams USB) e sem a câmera virtual do v4l2loopback. O id de cada webcam é o link de `/dev/v4l/by-id`, que não muda ao replugar.
+  - `Sources/LinuxCamera`: implementa `IVideoSource` com o `VideoCapture` do OpenCV no backend V4L2, numa thread própria. Escolhe o modo pelos `ioctl` de listagem do V4L2 com a regra do app do Windows (perto de 1280x720, pelo menos 25 fps, MJPG antes de YUYV).
+  - Câmera ocupada, sem permissão e desplugada viram as mensagens `Camera.InUse`, `Camera.AccessDenied` e `Camera.Disconnected`, agora com texto para o Linux nos 11 idiomas.
+
+  Na fase 2, a câmera virtual:
   - `VirtualCam/V4l2LoopbackCamera`: abre o `/dev/video10`, define o formato por ioctl (YU12 1280x720) e escreve os quadros.
   - `VirtualCam/FfmpegVirtualCamera`: caminho de reserva que manda os quadros para o ffmpeg escrever no mesmo dispositivo.
   - As duas escrevem 30 quadros por segundo numa thread própria, repetindo o último quadro, como a Softcam faz no Windows.
@@ -181,6 +186,63 @@ Feita no seu Ubuntu, com o celular de verdade:
 | Celular não acha o PC | firewall (seção Rede), celular em outra rede ou rede de visitantes que isola aparelhos |
 | `A porta 5000/tcp ou 5001/udp já está em uso` | outro `vision-cli` aberto; feche-o |
 
+## Fase 3: webcam do computador como fonte
+
+O `vision-cli` agora usa a webcam do computador, além do celular. A webcam passa pelo mesmo
+pipeline (espelho, rotação e, na fase 4, fundos) e sai na câmera virtual "Vision".
+
+### Rodar
+
+```bash
+dotnet run --project src/Vision.Cli -- --list-sources
+```
+
+Deve listar o celular como `0` e cada webcam com um número, o nó e o link estável, por exemplo:
+
+```
+Fontes (use o número, o nome ou o caminho em --source):
+  0  phone  Celular (Wi-Fi), app Vision do celular pela rede
+  1  HD Pro Webcam C920  /dev/video0  /dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_ABC123-video-index0
+```
+
+A câmera "Vision" (`/dev/video10`) não deve aparecer. Para abrir já na webcam:
+
+```bash
+dotnet run --project src/Vision.Cli -- --source 1
+```
+
+`--source` aceita `phone`, o número da lista, `/dev/videoN`, o link do by-id ou parte do nome
+(`--source c920`). Sem `--source`, o `vision-cli` abre na última fonte usada, guardada em
+`~/.config/Vision/settings.json`. Com o app rodando, a tecla `c` troca para a próxima fonte (e relista as
+webcams, então uma webcam plugada depois também entra). Ao abrir a webcam, o terminal mostra o modo
+escolhido, por exemplo `Webcam /dev/video0: MJPG 1280x720 a 30 fps`, e a linha de estatísticas passa a
+dizer `webcam: 30.0 fps`.
+
+A webcam sai espelhada, como no app do Windows; `--no-mirror-camera` desliga, e a tecla `m` troca na hora.
+
+Para ver os modos que a sua webcam oferece: `v4l2-ctl -d /dev/video0 --list-formats-ext` (pacote `v4l-utils`).
+
+### Lista para dar a fase 3 como pronta
+
+Feita no seu Ubuntu, com o módulo carregado (seção da câmera virtual) e uma webcam:
+
+- [ ] `--list-sources` mostra a webcam e não mostra a câmera "Vision".
+- [ ] Com `--source 1` (ou o número da webcam), a webcam aparece no Chrome pela câmera "Vision".
+- [ ] A linha `webcam:` fica perto de 30 fps, se a webcam oferece 30 fps no modo mostrado.
+- [ ] Com o Chrome usando a webcam direto (não a "Vision"), o `vision-cli` mostra a mensagem de câmera em uso.
+- [ ] Desplugar a webcam USB com o app rodando mostra "a câmera foi desconectada" e a "Vision" fica preta, sem fechar o app.
+- [ ] A tecla `c` alterna entre celular e webcam com o app rodando, e cada troca passa pelo preto.
+
+### Se algo der errado
+
+| Sintoma | O que fazer |
+|---|---|
+| A webcam não aparece em `--list-sources` | `v4l2-ctl --list-devices` mostra a webcam? Se não, o sistema não a reconheceu (cabo, porta USB, `dmesg`). |
+| `sem permissão para abrir a câmera` | `sudo usermod -aG video $USER` e entre de novo na sessão |
+| `outro aplicativo ... está usando a câmera` | feche o app que abriu a webcam direto (Chrome, Zoom, OBS) e use a "Vision" nele |
+| Webcam abaixo de 15 fps | veja o modo mostrado ao abrir; se for YUYV em 1280x720, a webcam não tem MJPG nesse tamanho e o limite é do USB. Me mande a saída de `v4l2-ctl -d /dev/video0 --list-formats-ext` |
+| Imagem verde, roxa ou listrada | formato que o OpenCV não converteu bem; me mande o modo mostrado ao abrir e a saída do `--list-formats-ext` |
+
 ## Conferido no build do Linux
 
 - O runtime oficial do OpenCvSharp para linux-x64 (4.14.0.20261127) traz FFmpeg e V4L2
@@ -192,6 +254,13 @@ Feita no seu Ubuntu, com o celular de verdade:
   descoberta UDP e voltou a esperar o celular ao desconectar. A escrita em YU12, o ritmo de 30 fps e o caminho
   rede -> motor -> saída têm testes, usando um arquivo comum no lugar do dispositivo. O que só dá para ver na sua
   máquina: o `ioctl` aceito pelo v4l2loopback de verdade e a imagem nos apps.
+- Fase 3, sem webcam (o ambiente de build não tem `/dev/video*`): as estruturas e os números dos `ioctl` de
+  listagem de modos foram conferidos contra o `linux/videodev2.h` compilando um programa em C, e há testes
+  deles. Há testes da escolha de modo, da lista de webcams (com pastas falsas no lugar do `/sys` e do `/dev`,
+  incluindo nó de metadados, loopback, link do by-id e webcams repetidas), da leitura de um vídeo de verdade
+  pelo OpenCV, da webcam desplugada ou parada e da troca entre webcam e celular no `VisionEngine`. O que só dá
+  para ver na sua máquina: o OpenCV abrindo uma webcam real pelo V4L2, o modo que ela aceita e a detecção de
+  câmera em uso.
 
 ## Mudanças em relação ao original
 
@@ -206,3 +275,6 @@ Exigido pela GPL-3.0 (seção 5a): arquivos modificados a partir do Vision 2.1.1
 - 2026-12-15, fase 2: novos `src/Vision.Linux` (câmera virtual v4l2loopback e reserva via ffmpeg),
   `src/Vision.Cli` (app de terminal) e `tests/Vision.Linux.Tests`; `Vision.TestSender` com a opção
   `--port` e mensagens em português.
+- 2026-12-15, fase 3: webcam V4L2 (`src/Vision.Linux/Sources`), fontes no `vision-cli` (`--list-sources`,
+  `--source`, `--no-mirror-camera`, tecla `c`); textos de câmera em uso e sem permissão trocados para o Linux
+  nos 11 idiomas; `AppPaths.UserData` não depende mais de `~/.config` já existir.

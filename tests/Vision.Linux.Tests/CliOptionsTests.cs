@@ -30,7 +30,22 @@ public class CliOptionsTests
         Assert.Equal("pt", o.Language);
     }
 
+    [Fact]
+    public void ParsesSourceOptions()
+    {
+        var o = CliOptions.Parse(["--source", "/dev/video0", "--no-mirror-camera", "--list-sources"]);
+        Assert.Equal("/dev/video0", o.Source);
+        Assert.False(o.MirrorCamera);
+        Assert.True(o.ListSources);
+
+        var d = CliOptions.Parse([]);
+        Assert.Null(d.Source);
+        Assert.True(d.MirrorCamera);
+        Assert.False(d.ListSources);
+    }
+
     [Theory]
+    [InlineData("--source")]
     [InlineData("--port", "0")]
     [InlineData("--port", "abc")]
     [InlineData("--output", "x11")]

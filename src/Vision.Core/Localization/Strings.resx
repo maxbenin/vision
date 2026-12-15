@@ -28,8 +28,8 @@
   <data name="Camera.OpenFailed" xml:space="preserve"><value>couldn't open the camera</value></data>
   <data name="Camera.NoColor" xml:space="preserve"><value>the camera doesn't provide a color image</value></data>
   <data name="Camera.ReaderFailed" xml:space="preserve"><value>couldn't start the camera ({0})</value></data>
-  <data name="Camera.AccessDenied" xml:space="preserve"><value>no access to the camera – check Settings → Privacy → Camera</value></data>
-  <data name="Camera.InUse" xml:space="preserve"><value>another app (e.g. Teams) is using the camera – turn it off there and choose the “DirectShow Softcam” camera in that app</value></data>
+  <data name="Camera.AccessDenied" xml:space="preserve"><value>no permission to open the camera – add your user to the video group (sudo usermod -aG video $USER) and log in again</value></data>
+  <data name="Camera.InUse" xml:space="preserve"><value>another app (e.g. Teams or the browser) is using the camera – close it there and choose the “Vision” camera in that app</value></data>
   <data name="Camera.Disconnected" xml:space="preserve"><value>the camera was disconnected</value></data>
   <data name="Stats.Format" xml:space="preserve"><value>{0} FPS{1} · processing {2:F0} ms · background {3:F0} ms</value></data>
   <data name="Source.Phone" xml:space="preserve"><value>Phone (Wi-Fi)</value></data>

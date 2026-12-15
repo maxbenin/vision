@@ -7,7 +7,9 @@ using Vision.Cli;
 using Vision.Core.Engine;
 using Vision.Core.Localization;
 using Vision.Core.Settings;
+using Vision.Core.Sources;
 using Vision.Core.VirtualCam;
+using Vision.Linux.Sources;
 using Vision.Linux.VirtualCam;
 
 CliOptions options;
@@ -32,6 +34,41 @@ Loc.Initialize(options.Language);
 
 static void Log(string message) =>
     Console.WriteLine($"[{DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture)}] {message}");
+
+// 0. Fontes: celular e webcams (a câmera virtual do --device nunca aparece na lista)
+var finder = new V4l2CameraFinder { Exclude = [options.Device] };
+var cameras = finder.FindAll();
+var sources = SourceSelector.Build(cameras);
+
+if (options.ListSources)
+{
+    Console.WriteLine("Fontes (use o número, o nome ou o caminho em --source):");
+    Console.WriteLine($"  0  phone  {VideoSourceItem.Phone.Name}, app Vision do celular pela rede");
+    for (int i = 0; i < cameras.Count; i++)
+    {
+        var c = cameras[i];
+        var id = c.Id == c.DevicePath ? c.DevicePath : $"{c.DevicePath}  {c.Id}";
+        Console.WriteLine($"  {i + 1}  {c.Name}  {id}");
+    }
+    if (cameras.Count == 0)
+        Console.WriteLine("  (nenhuma webcam encontrada em /sys/class/video4linux)");
+    return 0;
+}
+
+// A última fonte usada fica no mesmo settings.json do app gráfico; só ela é gravada pelo vision-cli.
+var saved = AppSettings.Load();
+VideoSourceItem initialSource;
+try
+{
+    initialSource = options.Source is { } wanted
+        ? SourceSelector.Resolve(wanted, sources, cameras)
+        : sources.FirstOrDefault(s => s.Id == saved.LastSource) ?? VideoSourceItem.Phone;
+}
+catch (ArgumentException ex)
+{
+    Console.Error.WriteLine(ex.Message);
+    return 64;
+}
 
 // 1. Câmera virtual
 IVirtualCamera? camera = null;
@@ -68,7 +105,7 @@ if (camera is PacedVirtualCamera paced)
 }
 
 // 2. Motor (celular -> pipeline -> câmera virtual)
-var settings = new AppSettings { MirrorPhone = options.Mirror };
+var settings = new AppSettings { MirrorPhone = options.Mirror, MirrorCameras = options.MirrorCamera };
 var engineOptions = new VisionEngineOptions
 {
     FramesPort = options.Port,
@@ -77,11 +114,17 @@ var engineOptions = new VisionEngineOptions
 };
 
 VisionEngine engine;
+LinuxCamera? currentWebcam = null;
 try
 {
     engine = new VisionEngine(
         settings,
-        _ => throw new NotSupportedException("A webcam do computador chega na fase 3."),
+        item =>
+        {
+            var webcam = new LinuxCamera(item.Id);
+            currentWebcam = webcam;
+            return webcam;
+        },
         engineOptions);
     engine.StatusChanged += Log;
     engine.Pipeline.StageFailed += message => Log($"Pipeline: {message}");
@@ -96,7 +139,24 @@ catch (SocketException ex) when (ex.SocketErrorCode == SocketError.AddressAlread
     return 3;
 }
 
-engine.ResetImage(); // espelho padrão do celular; a câmera virtual já começa preta
+async Task SwitchTo(VideoSourceItem item)
+{
+    currentWebcam = null;
+    await engine.SwitchSourceAsync(item); // aplica o espelho padrão da fonte e manda um quadro preto
+    if (!item.IsPhone && engine.IsSourceConnected && currentWebcam is { } webcam)
+        Log($"Webcam {webcam.DevicePath}: {webcam.Mode}");
+
+    if (saved.LastSource != item.Id)
+    {
+        saved = AppSettings.Load();
+        saved.LastSource = item.Id;
+        saved.Save();
+    }
+}
+
+if (cameras.Count > 0)
+    Log($"Webcams: {string.Join(", ", cameras.Select(c => $"{c.Name} ({c.DevicePath})"))}. Tecla c troca de fonte.");
+await SwitchTo(initialSource);
 Log(options.Discovery
     ? $"Descoberta automática ligada na porta {options.DiscoveryPort}/udp. Abra o Vision no celular, na mesma rede."
     : $"Descoberta desligada: o app Android não vai achar este PC. Quadros aceitos em {string.Join(", ", LocalAddresses())} porta {engine.FramesPort}.");
@@ -129,6 +189,12 @@ if (!Console.IsInputRedirected)
 
             switch (char.ToLowerInvariant(Console.ReadKey(intercept: true).KeyChar))
             {
+                case 'c':
+                    // Relista as webcams: uma pode ter sido plugada depois de abrir o app.
+                    cameras = finder.FindAll();
+                    sources = SourceSelector.Build(cameras);
+                    await SwitchTo(SourceSelector.Next(sources, engine.Source));
+                    break;
                 case 'r':
                     engine.Pipeline.RotateClockwise();
                     Log("Girou 90°.");
@@ -168,9 +234,11 @@ try
         lastWall = wall;
         lastCpu = cpu;
 
-        var line = engine.IsSourceConnected
-            ? $"celular: {stats.Frames / seconds:0.0} fps, {stats.Bytes / seconds / 1_000_000:0.00} MB/s, processamento {stats.ProcessingMs:0.0} ms"
-            : "sem fonte";
+        var line = !engine.IsSourceConnected
+            ? "sem fonte"
+            : stats.IsPhone
+                ? $"celular: {stats.Frames / seconds:0.0} fps, {stats.Bytes / seconds / 1_000_000:0.00} MB/s, processamento {stats.ProcessingMs:0.0} ms"
+                : $"webcam: {stats.Frames / seconds:0.0} fps, processamento {stats.ProcessingMs:0.0} ms";
         if (camera is PacedVirtualCamera p)
         {
             var written = p.FramesWritten;
