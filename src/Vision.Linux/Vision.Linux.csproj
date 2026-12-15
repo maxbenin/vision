@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Implementações do Vision específicas do Linux, usadas pelo app de console (fase 2)
+    e pelo futuro app Avalonia (fase 5): câmera virtual v4l2loopback e, na fase 3, webcam V4L2.
+    Como o núcleo, não traz bibliotecas nativas; cada app escolhe o runtime do OpenCV.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Vision.Linux</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Vision.Core\Vision.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vision.Linux.Tests" />
+  </ItemGroup>
+</Project>
