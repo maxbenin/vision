@@ -12,7 +12,7 @@ licença. O alvo é o Ubuntu; o app Android (`src/Vision.Mobile`) não muda.
 | 1. Núcleo separado | `src/Vision.Core` com rede, pipeline, segmentação, fundos, efeitos e o `VisionEngine` | feita |
 | 2. Celular até a câmera virtual | app de console `vision-cli` escrevendo no `/dev/video10` | feita no código; falta conferir no Ubuntu com o módulo e o celular (abaixo) |
 | 3. Webcam do computador | webcam V4L2 como fonte no `vision-cli`, junto do celular | feita no código; falta conferir com uma webcam de verdade (abaixo) |
-| 4. Fundos e efeitos | CUDA opcional na RTX, medição de tempo por quadro | a fazer |
+| 4. Fundos e efeitos | fundos de imagem e vídeo, segmentação RVM na CPU ou na GPU NVIDIA (CUDA), os 13 teletransportes, tempo por quadro | feita no código; falta conferir na sua máquina, com a RTX (abaixo) |
 | 5. Interface Avalonia | app gráfico | a fazer |
 | 6. Pacote .deb | instalação e câmera virtual automáticas | a fazer |
 
@@ -23,7 +23,8 @@ licença. O alvo é o Ubuntu; o app Android (`src/Vision.Mobile`) não muda.
   - `Engine/VisionEngine`: liga celular ou câmera local ao pipeline e à câmera virtual. Antes isso morava no `MainViewModel` do WPF.
   - `Sources/IVideoSource`: contrato da fonte local (webcam). No Linux vira V4L2 na fase 3.
   - `VirtualCam/IVirtualCamera`: contrato da câmera virtual. No Linux vira v4l2loopback na fase 2.
-  - `Segmentation/BackgroundMatter`: o provedor de GPU agora é passado de fora (DirectML no Windows, `ExecutionProviders.Cuda` no Linux); sem GPU, roda na CPU.
+  - `Segmentation/BackgroundMatter`: o provedor de GPU agora é passado de fora (`ExecutionProviders.Cuda` no Linux); sem GPU, roda na CPU e guarda o motivo em `ProviderError`.
+  - `Backgrounds/BackgroundController` (fase 4): liga e troca o fundo e dispara o teletransporte, sem interface. Antes isso morava no `BackgroundsViewModel` do WPF; agora o `vision-cli` usa, e o app da fase 5 vai usar.
   - `Backgrounds/BackgroundLibrary`: miniaturas em PNG geradas com OpenCV, sem imagens do WPF.
 - `src/Vision.Linux` (novo): o que é só do Linux. Na fase 3, a webcam:
   - `Sources/V4l2CameraFinder`: lista as webcams pelo `/sys/class/video4linux`, só nós de captura (tira o nó de metadados das webcams USB) e sem a câmera virtual do v4l2loopback. O id de cada webcam é o link de `/dev/v4l/by-id`, que não muda ao replugar.
@@ -34,8 +35,8 @@ licença. O alvo é o Ubuntu; o app Android (`src/Vision.Mobile`) não muda.
   - `VirtualCam/V4l2LoopbackCamera`: abre o `/dev/video10`, define o formato por ioctl (YU12 1280x720) e escreve os quadros.
   - `VirtualCam/FfmpegVirtualCamera`: caminho de reserva que manda os quadros para o ffmpeg escrever no mesmo dispositivo.
   - As duas escrevem 30 quadros por segundo numa thread própria, repetindo o último quadro, como a Softcam faz no Windows.
-- `src/Vision.Cli` (novo): app de terminal `vision-cli` (celular -> `VisionEngine` -> câmera virtual).
-- `src/Vision.Desktop`: app WPF original, mantido só como referência para a interface da fase 5. Ele usa o `Vision.Core` e ainda compila (no Linux, com `EnableWindowsTargeting`), mas não faz parte do build do Linux.
+- `src/Vision.Cli` (novo): app de terminal `vision-cli` (celular ou webcam -> `VisionEngine` com fundo e efeitos -> câmera virtual).
+- `src/Vision.Desktop`: app WPF original, mantido só como referência para a interface da fase 5. Ele usa o `Vision.Core` e ainda compila (no Linux, com `EnableWindowsTargeting`), mas não faz parte do build do Linux. Desde a fase 4 o núcleo usa o ONNX Runtime 1.32, e o DirectML do Windows parou na 1.24.4, então a segmentação dele no Windows não deve mais funcionar. Ele sai na fase 5.
 - `tests/Vision.Core.Tests` (novo): testes do núcleo que rodam de verdade no Linux, com o OpenCV e o ONNX Runtime nativos.
 - `tests/Vision.Linux.Tests` (novo): estruturas e números de ioctl do V4L2 conferidos contra o kernel, conversão para YU12,
   ritmo de 30 fps, o caminho do ffmpeg e o caminho inteiro da fase 2 (rede -> motor -> saída YU12), com um arquivo comum
@@ -243,6 +244,106 @@ Feita no seu Ubuntu, com o módulo carregado (seção da câmera virtual) e uma 
 | Webcam abaixo de 15 fps | veja o modo mostrado ao abrir; se for YUYV em 1280x720, a webcam não tem MJPG nesse tamanho e o limite é do USB. Me mande a saída de `v4l2-ctl -d /dev/video0 --list-formats-ext` |
 | Imagem verde, roxa ou listrada | formato que o OpenCV não converteu bem; me mande o modo mostrado ao abrir e a saída do `--list-formats-ext` |
 
+## Fase 4: fundos virtuais e teletransporte
+
+O `vision-cli` agora troca o fundo (imagem ou vídeo em loop) e faz os 13 teletransportes do original.
+A pessoa é recortada pelo modelo RVM no ONNX Runtime 1.32, na GPU NVIDIA (CUDA) quando ela está
+disponível e na CPU quando não está. Como no app original, o teletransporte só funciona com um fundo
+escolhido.
+
+### Rodar
+
+```bash
+dotnet run --project src/Vision.Cli -c Release -- --list-backgrounds
+dotnet run --project src/Vision.Cli -c Release -- --list-teleports
+dotnet run --project src/Vision.Cli -c Release -- --source 1 --background ~/Imagens/praia.jpg --teleport beam --teleport-color blue
+```
+
+Use `-c Release`: no Debug a segmentação fica bem mais lenta.
+
+- `--background` aceita o número de `--list-backgrounds`, o nome de um fundo da biblioteca, o caminho de
+  qualquer imagem (jpg, png, bmp) ou vídeo (mp4, mov, avi, mkv, webm), ou `none`. Sem a opção, volta o
+  último fundo usado.
+- Fundos postos em `~/.config/Vision/Backgrounds` entram na biblioteca (é a mesma pasta do app gráfico da fase 5).
+- Teclas: `b` passa para o próximo fundo (e depois para "sem fundo"), `t` faz sumir e aparecer, `e` troca
+  o estilo do teletransporte.
+- Fundo, estilo, cor e a escolha da GPU ficam salvos em `~/.config/Vision/settings.json`.
+
+Ao escolher o fundo, o terminal mostra onde a segmentação está rodando, e a linha de estatísticas
+passa a mostrar o tempo dela:
+
+```
+[10:02:11] Modelo pronto (GPU)
+[10:02:11] Fundo: praia (GPU)
+[10:02:14] webcam: 30.0 fps, processamento 9.8 ms | fundo na GPU: segmentação 4.1 ms | ...
+```
+
+No ambiente de build, sem GPU (4 núcleos), a segmentação na CPU ficou em uns 30 ms por quadro e o
+celular de teste passou a 26 a 27 fps. Uma CPU de desktop deve ficar parecida ou melhor; a RTX deve
+ficar bem abaixo de 10 ms.
+
+### GPU NVIDIA (CUDA)
+
+O build padrão do `vision-cli` traz o ONNX Runtime com CUDA (pacote `Microsoft.ML.OnnxRuntime.Gpu.Linux`,
+uns 280 MB a mais). Ele roda na CPU quando falta a GPU ou as bibliotecas, então o mesmo build serve
+para qualquer máquina. Para um build só de CPU: `dotnet build -p:VisionCuda=false`.
+
+O ONNX Runtime 1.32 precisa de:
+
+1. Driver NVIDIA. A RTX 5070 Ti (Blackwell) precisa do driver com os módulos abertos (`-open`), e o CUDA 13 pede a versão 580 ou mais nova.
+   `nvidia-smi` tem que mostrar a placa.
+2. CUDA 13 (as bibliotecas `libcudart.so.13`, `libcublas.so.13`, `libcublasLt.so.13` e `libcurand.so.10`).
+3. cuDNN 9 para CUDA 13 (`libcudnn.so.9`).
+
+Os passos de instalação do CUDA 13 e do cuDNN 9 no Ubuntu 24.04 estão nas páginas da NVIDIA
+(CUDA Toolkit Downloads e cuDNN Downloads, escolhendo Linux, x86_64, Ubuntu 24.04, deb (network)).
+Basta a parte de bibliotecas: o pacote `cuda-libraries-13-<versão>` no lugar do `cuda-toolkit` inteiro,
+e o `cudnn9-cuda-13`. Não consegui abrir o repositório da NVIDIA daqui, então confira os nomes exatos lá.
+
+Depois de instalar, confira se as bibliotecas estão no caminho do sistema:
+
+```bash
+ldconfig -p | grep -E 'libcuda.so.1|libcudart.so.13|libcublasLt.so.13|libcublas.so.13|libcurand.so.10|libcudnn.so.9'
+```
+
+Precisa aparecer uma linha para cada uma das seis. Se as do CUDA faltarem, mas existirem em
+`/usr/local/cuda-13*/lib64`, registre a pasta e rode de novo:
+
+```bash
+echo /usr/local/cuda-13/lib64 | sudo tee /etc/ld.so.conf.d/cuda-13.conf
+sudo ldconfig
+```
+
+Se alguma ainda faltar, o `vision-cli` avisa qual, por exemplo
+`GPU NVIDIA (CUDA) indisponível, usando a CPU: libcudnn.so.9 not found (...)`, e segue na CPU.
+Para não tentar a GPU: `--gpu off` (fica salvo; `--gpu auto` volta a tentar).
+
+### Lista para dar a fase 4 como pronta
+
+Feita no seu Ubuntu, com a câmera virtual funcionando (fases 2 e 3):
+
+- [ ] `--background` com uma foto: a pessoa aparece na frente da foto no Chrome, pela câmera "Vision".
+- [ ] Com um vídeo mp4 de fundo, o fundo se mexe e volta ao começo no fim.
+- [ ] Com o CUDA instalado, aparece `Modelo pronto (GPU)` e a segmentação fica abaixo de 10 ms.
+- [ ] Com `--gpu off`, aparece `(CPU)` e a imagem continua igual, só mais lenta.
+- [ ] A tecla `t` faz sumir e aparecer; com `e` dá para passar pelos 13 estilos e todos funcionam.
+- [ ] `--teleport beam --teleport-color green` muda a cor do Ranger Teleport.
+- [ ] Sem fundo, a tecla `t` avisa que precisa de um fundo.
+- [ ] Ao abrir de novo sem opções, voltam o fundo e o estilo da última vez.
+
+### Se algo der errado
+
+| Sintoma | O que fazer |
+|---|---|
+| `GPU NVIDIA (CUDA) indisponível ... libcuda.so.1 not found` | falta o driver NVIDIA, ou ele não carregou: `nvidia-smi` e `sudo ubuntu-drivers list` |
+| `... libcudart.so.13` ou `libcublas...` `not found` | falta o CUDA 13, ou a pasta dele não está no `ldconfig` (comandos acima). O CUDA 12 não serve para o ONNX Runtime 1.32. |
+| `... libcudnn.so.9 not found` | falta o cuDNN 9 para CUDA 13 |
+| As seis bibliotecas existem, mas aparece `(CPU)` com outro erro | me mande a linha vermelha do ONNX Runtime que sai logo antes e a saída de `nvidia-smi` |
+| `Pipeline: ...` com erro de CUDA no meio do uso | o fundo é desligado; rode com `--gpu off` e me mande a mensagem |
+| Segmentação na CPU acima de 50 ms (fps baixo) | confira se rodou com `-c Release`; senão use a GPU ou me mande o modelo da CPU |
+| Fundo de vídeo não abre | o OpenCV usa o FFmpeg embutido; teste o mesmo arquivo com `ffprobe arquivo.mp4` e me mande o codec |
+| Bordas da pessoa piscando | é o modelo; conte em que luz e com qual fundo acontece |
+
 ## Conferido no build do Linux
 
 - O runtime oficial do OpenCvSharp para linux-x64 (4.14.0.20261127) traz FFmpeg e V4L2
@@ -262,6 +363,13 @@ Feita no seu Ubuntu, com o módulo carregado (seção da câmera virtual) e uma 
   para ver na sua máquina: o OpenCV abrindo uma webcam real pelo V4L2, o modo que ela aceita e a detecção de
   câmera em uso.
 
+- Fase 4, sem GPU e sem câmera: o `vision-cli` com `--background` recebeu o `Vision.TestSender` a 26 a 27 fps, com
+  a segmentação RVM na CPU em uns 30 ms por quadro (4 núcleos), e salvou fundo, estilo e cor. O pacote com CUDA
+  carrega e cai para a CPU quando faltam as bibliotecas. Há testes do fundo de imagem e de vídeo de ponta a ponta
+  pelo pipeline, de arquivo quebrado, da volta para a CPU com o motivo, de recarregar o modelo, dos 13 estilos
+  passando por sumir, escondido e aparecer, e de um ciclo completo de teletransporte pelo compositor com o RVM de
+  verdade. O que só dá para ver na sua máquina: o CUDA na RTX 5070 Ti e a qualidade do recorte com uma pessoa real.
+
 ## Mudanças em relação ao original
 
 Exigido pela GPL-3.0 (seção 5a): arquivos modificados a partir do Vision 2.1.1 (commit 6a6ce0f).
@@ -278,3 +386,9 @@ Exigido pela GPL-3.0 (seção 5a): arquivos modificados a partir do Vision 2.1.1
 - 2026-12-15, fase 3: webcam V4L2 (`src/Vision.Linux/Sources`), fontes no `vision-cli` (`--list-sources`,
   `--source`, `--no-mirror-camera`, tecla `c`); textos de câmera em uso e sem permissão trocados para o Linux
   nos 11 idiomas; `AppPaths.UserData` não depende mais de `~/.config` já existir.
+- 2026-12-15, fase 4: `BackgroundController` no núcleo (lógica tirada do `BackgroundsViewModel`); ONNX Runtime 1.32
+  com CUDA no Linux, conferência das bibliotecas do CUDA antes de usar e motivo da volta para a CPU
+  (`ProviderError`, texto `Backgrounds.GpuFallback` nos 11 idiomas); `BackgroundLibrary.FromFile`; fundos e
+  teletransporte no `vision-cli` (`--background`, `--list-backgrounds`, `--teleport`, `--teleport-color`,
+  `--list-teleports`, `--gpu`, teclas `b`, `t` e `e`); `--lang` aceita códigos com região (`pt-BR`);
+  duas linhas dos sprites do teletransporte trocadas para não gerar aviso do analisador do OpenCvSharp.

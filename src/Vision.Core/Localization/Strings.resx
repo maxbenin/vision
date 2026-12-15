@@ -44,6 +44,7 @@
   <data name="Backgrounds.SetFailed" xml:space="preserve"><value>Couldn't set the background: {0}</value></data>
   <data name="Backgrounds.LoadingModel" xml:space="preserve"><value>Loading the background removal model...</value></data>
   <data name="Backgrounds.ModelReady" xml:space="preserve"><value>Model ready ({0})</value></data>
+  <data name="Backgrounds.GpuFallback" xml:space="preserve"><value>No NVIDIA GPU (CUDA) available, using the CPU: {0}</value></data>
   <data name="Backgrounds.None" xml:space="preserve"><value>No background</value></data>
   <data name="Backgrounds.Filter" xml:space="preserve"><value>Images and videos</value></data>
   <data name="Backgrounds.VideoOpenFailed" xml:space="preserve"><value>Can't open the video: {0}</value></data>

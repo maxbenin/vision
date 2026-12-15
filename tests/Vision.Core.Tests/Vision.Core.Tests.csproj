@@ -11,7 +11,7 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
     <!-- ONNX Runtime nativo de CPU (linux-x64 e win-x64), para testar a segmentação de verdade. -->
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.24.4" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
   </ItemGroup>
 
   <!-- Biblioteca nativa do OpenCV para o sistema onde os testes rodam. -->

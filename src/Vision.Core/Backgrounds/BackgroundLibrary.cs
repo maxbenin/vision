@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 
 using OpenCvSharp;
 using Vision.Core.Localization;
@@ -34,6 +34,25 @@ public static class BackgroundLibrary
 
         File.Copy(sourcePath, target);
         return Create(target, userAdded: true);
+    }
+
+    /// <summary>
+    /// Descreve um arquivo de imagem ou vídeo sem copiá-lo para a biblioteca
+    /// (o vision-cli aceita qualquer caminho em --background).
+    /// </summary>
+    public static BackgroundItem FromFile(string path)
+    {
+        if (!IsSupported(path))
+            throw new NotSupportedException(Loc.T("Backgrounds.Filter") + ": " +
+                string.Join(", ", ImageExtensions.Concat(VideoExtensions)));
+        if (!File.Exists(path))
+            throw new FileNotFoundException(path, path);
+        return new BackgroundItem
+        {
+            Name = Path.GetFileNameWithoutExtension(path),
+            FilePath = Path.GetFullPath(path),
+            IsVideo = IsVideo(path),
+        };
     }
 
     private static IEnumerable<BackgroundItem> FromFolder(string folder, bool userAdded)

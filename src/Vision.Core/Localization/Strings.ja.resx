@@ -44,6 +44,7 @@
   <data name="Backgrounds.SetFailed" xml:space="preserve"><value>背景を設定できませんでした: {0}</value></data>
   <data name="Backgrounds.LoadingModel" xml:space="preserve"><value>背景除去モデルを読み込み中...</value></data>
   <data name="Backgrounds.ModelReady" xml:space="preserve"><value>モデル準備完了 ({0})</value></data>
+  <data name="Backgrounds.GpuFallback" xml:space="preserve"><value>NVIDIA GPU (CUDA) を使用できないため、CPU を使用します: {0}</value></data>
   <data name="Backgrounds.None" xml:space="preserve"><value>背景なし</value></data>
   <data name="Backgrounds.Filter" xml:space="preserve"><value>画像と動画</value></data>
   <data name="Backgrounds.VideoOpenFailed" xml:space="preserve"><value>動画を開けません: {0}</value></data>

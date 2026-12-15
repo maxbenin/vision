@@ -44,8 +44,29 @@ public class CliOptionsTests
         Assert.False(d.ListSources);
     }
 
+    [Fact]
+    public void ParsesEffectOptions()
+    {
+        var o = CliOptions.Parse(["--background", "praia", "--teleport", "beam", "--teleport-color", "pink",
+            "--gpu", "off", "--list-backgrounds", "--list-teleports"]);
+        Assert.Equal("praia", o.Background);
+        Assert.Equal("beam", o.TeleportStyle);
+        Assert.Equal("pink", o.TeleportColor);
+        Assert.False(o.Gpu);
+        Assert.True(o.ListBackgrounds);
+        Assert.True(o.ListTeleports);
+
+        Assert.True(CliOptions.Parse(["--gpu", "auto"]).Gpu);
+        var d = CliOptions.Parse([]);
+        Assert.Null(d.Gpu);
+        Assert.Null(d.Background);
+    }
+
     [Theory]
     [InlineData("--source")]
+    [InlineData("--background")]
+    [InlineData("--teleport")]
+    [InlineData("--gpu", "maybe")]
     [InlineData("--port", "0")]
     [InlineData("--port", "abc")]
     [InlineData("--output", "x11")]

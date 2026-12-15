@@ -4,8 +4,13 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 
 using Vision.Cli;
+using Vision.Core;
+using Vision.Core.Backgrounds;
+using Vision.Core.Effects.Teleport;
+using Vision.Core.Effects.Teleport.Styles;
 using Vision.Core.Engine;
 using Vision.Core.Localization;
+using Vision.Core.Segmentation;
 using Vision.Core.Settings;
 using Vision.Core.Sources;
 using Vision.Core.VirtualCam;
@@ -55,20 +60,88 @@ if (options.ListSources)
     return 0;
 }
 
-// A última fonte usada fica no mesmo settings.json do app gráfico; só ela é gravada pelo vision-cli.
+// Fundos (embutidos e os adicionados pelo app gráfico) e estilos de teletransporte
+var library = BackgroundLibrary.Load();
+if (options.ListBackgrounds)
+{
+    Console.WriteLine("Fundos (use o número, o nome ou o caminho em --background):");
+    for (int i = 0; i < library.Count; i++)
+    {
+        var b = library[i];
+        Console.WriteLine(b.IsNone
+            ? $"  {i}  none  {b.Name}"
+            : $"  {i}  {b.Name}{(b.IsVideo ? " (vídeo)" : "")}  {b.FilePath}");
+    }
+    Console.WriteLine($"Fundos adicionados ficam em {AppPaths.UserBackgrounds}; --background também aceita qualquer arquivo.");
+    return 0;
+}
+
+if (options.ListTeleports)
+{
+    var all = TeleportStyleCatalog.CreateAll();
+    Console.WriteLine("Estilos de teletransporte (use o número ou o id em --teleport):");
+    for (int i = 0; i < all.Count; i++)
+        Console.WriteLine($"  {i + 1,2}  {all[i].Id,-13} {all[i].Name}");
+    Console.WriteLine($"Cores do estilo beam (--teleport-color): {string.Join(", ", LightBeamTeleportStyle.Colors.Select(c => c.Id))}");
+    foreach (var style in all)
+        style.Dispose();
+    return 0;
+}
+
+// Fonte, fundo, estilo e GPU ficam no mesmo settings.json do app gráfico. O vision-cli grava
+// só o que ele mesmo mudou, relendo o arquivo antes, para não desfazer o que o app gráfico salvou.
 var saved = AppSettings.Load();
+void Persist(Action<AppSettings> change)
+{
+    saved = AppSettings.Load();
+    change(saved);
+    saved.Save();
+}
+
 VideoSourceItem initialSource;
+BackgroundItem initialBackground;
+string styleId;
+BeamColor beamColor;
 try
 {
     initialSource = options.Source is { } wanted
         ? SourceSelector.Resolve(wanted, sources, cameras)
         : sources.FirstOrDefault(s => s.Id == saved.LastSource) ?? VideoSourceItem.Phone;
+
+    initialBackground = options.Background is { } bg
+        ? EffectSelector.ResolveBackground(bg, library)
+        : EffectSelector.FindSaved(saved.LastBackground, library) ?? BackgroundItem.None;
+
+    var catalog = TeleportStyleCatalog.CreateAll();
+    try
+    {
+        styleId = options.TeleportStyle is { } st
+            ? EffectSelector.ResolveStyle(st, catalog).Id
+            : catalog.FirstOrDefault(c => c.Id == saved.TeleportStyle)?.Id ?? catalog[0].Id;
+    }
+    finally
+    {
+        foreach (var style in catalog)
+            style.Dispose();
+    }
+
+    beamColor = options.TeleportColor is { } color
+        ? EffectSelector.ResolveColor(color)
+        : LightBeamTeleportStyle.Colors.FirstOrDefault(c => c.Id == saved.TeleportColor) ?? LightBeamTeleportStyle.Colors[0];
 }
 catch (ArgumentException ex)
 {
     Console.Error.WriteLine(ex.Message);
     return 64;
 }
+
+bool useGpu = options.Gpu ?? saved.UseGpu;
+if (options.Gpu is { } gpu && gpu != saved.UseGpu)
+    Persist(s => s.UseGpu = gpu);
+if (options.TeleportStyle is not null && styleId != saved.TeleportStyle)
+    Persist(s => s.TeleportStyle = styleId);
+if (options.TeleportColor is not null && beamColor.Id != saved.TeleportColor)
+    Persist(s => s.TeleportColor = beamColor.Id);
 
 // 1. Câmera virtual
 IVirtualCamera? camera = null;
@@ -147,16 +220,33 @@ async Task SwitchTo(VideoSourceItem item)
         Log($"Webcam {webcam.DevicePath}: {webcam.Mode}");
 
     if (saved.LastSource != item.Id)
-    {
-        saved = AppSettings.Load();
-        saved.LastSource = item.Id;
-        saved.Save();
-    }
+        Persist(s => s.LastSource = item.Id);
 }
+
+// Fundo virtual e teletransporte. O modelo RVM só é carregado quando há um fundo.
+var teleport = engine.Pipeline.Teleport;
+teleport.Style = teleport.Styles.First(s => s.Id == styleId);
+foreach (var beam in teleport.Styles.OfType<LightBeamTeleportStyle>())
+    beam.Color = beamColor;
+
+var backgrounds = new BackgroundController(engine.Pipeline, () => BackgroundMatter.CreateDefault(useGpu));
+backgrounds.StatusChanged += Log;
+
+async Task ApplyBackground(BackgroundItem item)
+{
+    if (await backgrounds.ApplyAsync(item) && saved.LastBackground != item.FilePath)
+        Persist(s => s.LastBackground = item.FilePath);
+}
+
+string StyleDescription(ITeleportStyle style) =>
+    style is LightBeamTeleportStyle beamStyle ? $"{style.Name} ({style.Id}, {beamStyle.Color.Name})" : $"{style.Name} ({style.Id})";
 
 if (cameras.Count > 0)
     Log($"Webcams: {string.Join(", ", cameras.Select(c => $"{c.Name} ({c.DevicePath})"))}. Tecla c troca de fonte.");
 await SwitchTo(initialSource);
+if (!initialBackground.IsNone)
+    await ApplyBackground(initialBackground);
+Log($"Teletransporte: {StyleDescription(teleport.Style)}. Tecla t some/aparece (precisa de um fundo), e troca o estilo, b troca o fundo.");
 Log(options.Discovery
     ? $"Descoberta automática ligada na porta {options.DiscoveryPort}/udp. Abra o Vision no celular, na mesma rede."
     : $"Descoberta desligada: o app Android não vai achar este PC. Quadros aceitos em {string.Join(", ", LocalAddresses())} porta {engine.FramesPort}.");
@@ -194,6 +284,22 @@ if (!Console.IsInputRedirected)
                     cameras = finder.FindAll();
                     sources = SourceSelector.Build(cameras);
                     await SwitchTo(SourceSelector.Next(sources, engine.Source));
+                    break;
+                case 'b':
+                    // Relista: o app gráfico pode ter adicionado fundos.
+                    library = BackgroundLibrary.Load();
+                    await ApplyBackground(EffectSelector.NextBackground(library, backgrounds.Current));
+                    break;
+                case 't':
+                    if (backgrounds.ToggleTeleport())
+                        Log(teleport.Current == TeleportEffect.State.Vanishing
+                            ? $"Sumindo ({teleport.Style.Name})..."
+                            : $"Aparecendo ({teleport.Style.Name})...");
+                    break;
+                case 'e':
+                    teleport.Style = EffectSelector.NextStyle(teleport.Styles, teleport.Style);
+                    Persist(s => s.TeleportStyle = teleport.Style.Id);
+                    Log($"Teletransporte: {StyleDescription(teleport.Style)}");
                     break;
                 case 'r':
                     engine.Pipeline.RotateClockwise();
@@ -239,6 +345,8 @@ try
             : stats.IsPhone
                 ? $"celular: {stats.Frames / seconds:0.0} fps, {stats.Bytes / seconds / 1_000_000:0.00} MB/s, processamento {stats.ProcessingMs:0.0} ms"
                 : $"webcam: {stats.Frames / seconds:0.0} fps, processamento {stats.ProcessingMs:0.0} ms";
+        if (backgrounds.IsActive)
+            line += $" | fundo na {backgrounds.Provider}: segmentação {engine.Pipeline.MattingMs:0.0} ms";
         if (camera is PacedVirtualCamera p)
         {
             var written = p.FramesWritten;
@@ -254,6 +362,7 @@ catch (OperationCanceledException)
 
 Log("Encerrando...");
 await keys;
+backgrounds.Dispose();
 engine.Dispose(); // descarta também a câmera virtual
 return 0;
 

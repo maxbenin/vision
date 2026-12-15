@@ -44,6 +44,7 @@
   <data name="Backgrounds.SetFailed" xml:space="preserve"><value>Nie udało się ustawić tła: {0}</value></data>
   <data name="Backgrounds.LoadingModel" xml:space="preserve"><value>Ładuję model usuwania tła...</value></data>
   <data name="Backgrounds.ModelReady" xml:space="preserve"><value>Model gotowy ({0})</value></data>
+  <data name="Backgrounds.GpuFallback" xml:space="preserve"><value>GPU NVIDIA (CUDA) niedostępne, używam procesora: {0}</value></data>
   <data name="Backgrounds.None" xml:space="preserve"><value>Brak tła</value></data>
   <data name="Backgrounds.Filter" xml:space="preserve"><value>Obrazy i wideo</value></data>
   <data name="Backgrounds.VideoOpenFailed" xml:space="preserve"><value>Nie można otworzyć wideo: {0}</value></data>

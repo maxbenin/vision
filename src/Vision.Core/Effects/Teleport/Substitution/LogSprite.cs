@@ -38,7 +38,7 @@ public sealed class LogSprite : IDisposable
         {
             double d = Math.Min(1.0, Math.Abs(y - Middle) / (double)Radius);
             double k = 1 - 0.55 * d * d;
-            using var row = Color.Row(y);
+            using var row = new Mat(Color, new Rect(0, y, Width, 1));
             row.SetTo(new Scalar(40 * k + 12, 75 * k + 18, 118 * k + 22));
         }
 
