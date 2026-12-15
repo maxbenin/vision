@@ -25,3 +25,14 @@ Vision korzysta z poniższych bibliotek i modeli. Każdy z nich podlega własnej
 
 - Softcam zawiera bibliotekę DirectShow Base Classes z Microsoft Windows Samples (licencja MIT).
 - Model Robust Video Matting jest udostępniany na licencji GPL-3.0; z tego powodu cały projekt Vision jest udostępniany na tej samej licencji.
+
+## Porte para Linux
+
+Componentes usados pelo build do Linux (ver [docs/linux.md](docs/linux.md)). Cada um segue a própria licença.
+
+| Componente | Uso | Licença | Fonte |
+|---|---|---|---|
+| OpenCvSharp4.official.runtime.linux-x64 | OpenCV nativo para Linux | Apache-2.0 | https://github.com/shimat/opencvsharp |
+| FFmpeg (dentro do runtime do OpenCV para Linux) | leitura de fundos em vídeo | LGPL-2.1 ou posterior | https://ffmpeg.org |
+| ONNX Runtime (CPU; CUDA opcional) | execução do modelo de segmentação | MIT | https://github.com/microsoft/onnxruntime |
+| v4l2loopback | câmera virtual (módulo do kernel instalado à parte, não distribuído aqui) | GPL-2.0 | https://github.com/umlaeute/v4l2loopback |

@@ -1,4 +1,10 @@
 # Vision
+
+> **Porte para Linux (Ubuntu) em andamento.** Este repositório é um porte do
+> [Vision](https://github.com/adamosmanski/Vision), criado por Adam Osmański, distribuído sob a
+> mesma licença GPL-3.0. O texto abaixo é o README original, que descreve o app do Windows.
+> Estado do porte, como compilar no Ubuntu e o que mudou: [docs/linux.md](docs/linux.md).
+
 [![Downloads](https://img.shields.io/github/downloads/adamosmanski/Vision/total)](https://github.com/adamosmanski/Vision/releases)
 [![Release](https://img.shields.io/github/v/release/adamosmanski/Vision?include_prereleases)](https://github.com/adamosmanski/Vision/releases)
 [![License](https://img.shields.io/github/license/adamosmanski/Vision)](LICENSE)
