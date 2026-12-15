@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- App de console da fase 2: celular -> VisionEngine -> câmera virtual v4l2loopback. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Vision.Cli</RootNamespace>
+    <AssemblyName>vision-cli</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- OpenCV nativo para Linux (traz FFmpeg e V4L2). O ONNX Runtime nativo entra na fase 4, com os fundos. -->
+    <PackageReference Include="OpenCvSharp4.official.runtime.linux-x64" Version="4.14.0.20261127" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Vision.Core\Vision.Core.csproj" />
+    <ProjectReference Include="..\Vision.Linux\Vision.Linux.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vision.Linux.Tests" />
+  </ItemGroup>
+</Project>
