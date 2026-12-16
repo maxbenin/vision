@@ -103,14 +103,30 @@ public class V4l2LoopbackCameraTests
     }
 
     [Fact]
-    public void IsConnected_IsNotSupported()
+    public async Task IsConnected_IsTrueWhileAnotherProcessHasTheDeviceOpen()
     {
         var path = Path.GetTempFileName();
         try
         {
-            using var file = File.OpenHandle(path, FileMode.Truncate, FileAccess.Write);
-            using var camera = new V4l2LoopbackCamera(DangerousFd(file), path);
-            Assert.Throws<NotSupportedException>(() => camera.IsConnected);
+            // Só esta câmera abriu o arquivo: ninguém lendo.
+            using (var file = File.OpenHandle(path, FileMode.Truncate, FileAccess.Write))
+            using (var alone = new V4l2LoopbackCamera(DangerousFd(file), path))
+                Assert.False(alone.IsConnected);
+
+            // Um "leitor" em outro processo, como um navegador abrindo a câmera.
+            using var reader = System.Diagnostics.Process.Start("/bin/sh", ["-c", "exec 3<\"$0\"; sleep 30", path]);
+            await Task.Delay(300);
+            try
+            {
+                using var file2 = File.OpenHandle(path, FileMode.Open, FileAccess.Write);
+                using var camera = new V4l2LoopbackCamera(DangerousFd(file2), path);
+                Assert.True(camera.IsConnected);
+            }
+            finally
+            {
+                reader.Kill();
+                await reader.WaitForExitAsync();
+            }
         }
         finally
         {

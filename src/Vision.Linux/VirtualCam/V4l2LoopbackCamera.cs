@@ -22,6 +22,8 @@ public sealed unsafe class V4l2LoopbackCamera : PacedVirtualCamera
 
     private readonly Lock _fdLock = new();
     private int _fd;
+    private long _readersCheckedAt = long.MinValue / 2;
+    private bool _hasReaders;
 
     /// <summary>Abre o dispositivo e define o formato de saída.</summary>
     /// <exception cref="VirtualCameraException">O dispositivo não existe, não é do v4l2loopback ou recusou o formato.</exception>
@@ -57,6 +59,21 @@ public sealed unsafe class V4l2LoopbackCamera : PacedVirtualCamera
     }
 
     public string DevicePath { get; }
+
+    /// <summary>Se outro programa está com o dispositivo aberto (consultado no máximo a cada 2 segundos).</summary>
+    public override bool IsConnected
+    {
+        get
+        {
+            var now = Environment.TickCount64;
+            if (now - _readersCheckedAt >= 2000)
+            {
+                _readersCheckedAt = now;
+                _hasReaders = DeviceReaders.IsOpenByAnotherProcess(DevicePath);
+            }
+            return _hasReaders;
+        }
+    }
 
     /// <summary>Nome que os apps mostram (o <c>card_label</c> do módulo, por exemplo "Vision").</summary>
     public string CardName { get; }

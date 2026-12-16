@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    if ! grep -q '^v4l2loopback ' /proc/modules 2>/dev/null; then
+        # As opções vêm de /etc/modprobe.d/vision-v4l2loopback.conf.
+        modprobe v4l2loopback 2>/dev/null || \
+            echo "vision: could not load v4l2loopback now (Secure Boot may need the DKMS key enrolled). It will be loaded at boot, or run: sudo modprobe v4l2loopback" >&2
+    elif [ ! -e /dev/video10 ]; then
+        echo "vision: v4l2loopback was already loaded with other options. Close apps using cameras and run: sudo modprobe -r v4l2loopback && sudo modprobe v4l2loopback" >&2
+    fi
+fi
+
+exit 0

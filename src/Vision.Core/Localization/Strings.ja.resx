@@ -97,6 +97,7 @@
   <data name="Help.Phone" xml:space="preserve"><value>スマートフォン</value></data>
   <data name="Help.PhoneWifi" xml:space="preserve"><value>コンピューターとスマートフォンは同じ Wi-Fi ネットワークに接続してください。</value></data>
   <data name="Help.PhonePorts" xml:space="preserve"><value>ポート: 5000 (TCP、映像)、5001 (UDP、検出)。</value></data>
+  <data name="Help.PhoneFirewall" xml:space="preserve"><value>ファイアウォールが有効な場合 (sudo ufw status): sudo ufw allow 5000/tcp と sudo ufw allow 5001/udp でポートを許可します</value></data>
   <data name="Help.Shortcuts" xml:space="preserve"><value>キーボードショートカット</value></data>
   <data name="Help.ShortcutTeleport" xml:space="preserve"><value>T – テレポート</value></data>
   <data name="Settings.MirrorTitle" xml:space="preserve"><value>ソース選択時に左右反転</value></data>
@@ -135,4 +136,5 @@
   <data name="Update.ModeOff" xml:space="preserve"><value>更新を確認しない</value></data>
   <data name="Settings.Updates" xml:space="preserve"><value>更新</value></data>
   <data name="Settings.CheckNow" xml:space="preserve"><value>今すぐ確認</value></data>
+  <data name="Settings.UpdatesInfo" xml:space="preserve"><value>バージョン {0}。新しいバージョンはリリースページで .deb パッケージとして公開されます。</value></data>
 </root>

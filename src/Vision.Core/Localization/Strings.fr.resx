@@ -97,6 +97,7 @@
   <data name="Help.Phone" xml:space="preserve"><value>Téléphone</value></data>
   <data name="Help.PhoneWifi" xml:space="preserve"><value>L'ordinateur et le téléphone doivent être sur le même réseau Wi-Fi.</value></data>
   <data name="Help.PhonePorts" xml:space="preserve"><value>Ports : 5000 (TCP, vidéo), 5001 (UDP, détection).</value></data>
+  <data name="Help.PhoneFirewall" xml:space="preserve"><value>Pare-feu actif (sudo ufw status) ? Autorisez les ports : sudo ufw allow 5000/tcp et sudo ufw allow 5001/udp</value></data>
   <data name="Help.Shortcuts" xml:space="preserve"><value>Raccourcis clavier</value></data>
   <data name="Help.ShortcutTeleport" xml:space="preserve"><value>T – téléportation</value></data>
   <data name="Settings.MirrorTitle" xml:space="preserve"><value>Effet miroir à la sélection d'une source</value></data>
@@ -135,4 +136,5 @@
   <data name="Update.ModeOff" xml:space="preserve"><value>Ne pas rechercher de mises à jour</value></data>
   <data name="Settings.Updates" xml:space="preserve"><value>Mises à jour</value></data>
   <data name="Settings.CheckNow" xml:space="preserve"><value>Vérifier maintenant</value></data>
+  <data name="Settings.UpdatesInfo" xml:space="preserve"><value>Version {0}. Les nouvelles versions sont publiées en paquets .deb sur la page des versions.</value></data>
 </root>

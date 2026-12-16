@@ -236,6 +236,27 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void CheckNow_OpensTheReleasesPage()
+    {
+        var services = Services();
+        var window = Open(services);
+        try
+        {
+            window.ViewModel.ActivePanel = "Settings";
+            Dispatcher.UIThread.RunJobs();
+            var button = Find<Button>(window, "CheckUpdatesButton");
+            Assert.True(button.IsVisible);
+            button.Command!.Execute(button.CommandParameter);
+            Assert.Equal(["https://github.com/maxbenin/vision/releases"], ((FakeUrlLauncher)services.Urls).Opened);
+            Assert.StartsWith("Version ", window.ViewModel.UpdatesInfo.Name);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task AddBackground_ImportsTheChosenFile()
     {
         var image = Path.Combine(_dir, "praia.png");
