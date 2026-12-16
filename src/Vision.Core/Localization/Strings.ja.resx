@@ -28,8 +28,8 @@
   <data name="Camera.OpenFailed" xml:space="preserve"><value>カメラを開けませんでした</value></data>
   <data name="Camera.NoColor" xml:space="preserve"><value>カメラがカラー映像を提供していません</value></data>
   <data name="Camera.ReaderFailed" xml:space="preserve"><value>カメラを起動できませんでした ({0})</value></data>
-  <data name="Camera.AccessDenied" xml:space="preserve"><value>カメラへのアクセスがありません – 設定 → プライバシー → カメラ を確認してください</value></data>
-  <data name="Camera.InUse" xml:space="preserve"><value>別のアプリ (Teams など) がカメラを使用中です – そちらでオフにし、そのアプリでは「DirectShow Softcam」カメラを選択してください</value></data>
+  <data name="Camera.AccessDenied" xml:space="preserve"><value>カメラを開く権限がありません – ユーザーを video グループに追加し (sudo usermod -aG video $USER)、ログインし直してください</value></data>
+  <data name="Camera.InUse" xml:space="preserve"><value>別のアプリ (Teams やブラウザーなど) がカメラを使用中です – そちらで閉じて、そのアプリでは「Vision」カメラを選択してください</value></data>
   <data name="Camera.Disconnected" xml:space="preserve"><value>カメラが切断されました</value></data>
   <data name="Stats.Format" xml:space="preserve"><value>{0} FPS{1} · 処理 {2:F0} ms · 背景 {3:F0} ms</value></data>
   <data name="Source.Phone" xml:space="preserve"><value>スマートフォン (Wi-Fi)</value></data>

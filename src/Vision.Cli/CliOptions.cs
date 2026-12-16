@@ -26,6 +26,9 @@ internal sealed record CliOptions
     public bool Discovery { get; init; } = true;
     public OutputKind Output { get; init; } = OutputKind.V4l2;
     public bool Mirror { get; init; }
+    public bool MirrorCamera { get; init; } = true;
+    public string? Source { get; init; }
+    public bool ListSources { get; init; }
     public double StatsSeconds { get; init; } = 2;
     public string? Language { get; init; }
     public bool ShowHelp { get; init; }
@@ -33,9 +36,14 @@ internal sealed record CliOptions
     public const string Usage = """
         Uso: vision-cli [opções]
 
-        Recebe o vídeo do app Vision do celular e publica na câmera virtual "Vision".
+        Recebe o vídeo do app Vision do celular, ou de uma webcam do computador,
+        e publica na câmera virtual "Vision".
 
         Opções:
+          --list-sources           lista as fontes (celular e webcams) e sai
+          --source <fonte>         fonte inicial: phone, o número mostrado em --list-sources,
+                                   /dev/videoN, o link de /dev/v4l/by-id ou parte do nome da webcam
+                                   (padrão: a última usada; na primeira vez, o celular)
           --device <caminho>       dispositivo do v4l2loopback (padrão /dev/video10)
           --port <n>               porta TCP dos quadros do celular (padrão 5000)
           --discovery-port <n>     porta UDP da descoberta (padrão 5001; o app Android só procura na 5001)
@@ -43,11 +51,13 @@ internal sealed record CliOptions
                                    serve para testar com o Vision.TestSender)
           --output <tipo>          v4l2 (padrão), ffmpeg (reserva) ou none (só recebe e mede)
           --mirror                 espelha a imagem do celular
+          --no-mirror-camera       não espelha a webcam (por padrão ela sai espelhada, como num espelho)
           --stats <segundos>       intervalo das estatísticas no terminal (padrão 2; 0 desliga)
           --lang <código>          idioma das mensagens do núcleo (pt, en, pl...); padrão: o do sistema
           -h, --help               mostra esta ajuda
 
-        Teclas com o app rodando: r gira 90°, m espelha, q sai (Ctrl+C também sai).
+        Teclas com o app rodando: c troca para a próxima fonte, r gira 90°, m espelha,
+        q sai (Ctrl+C também sai).
         """;
 
     /// <summary>Lê os argumentos. Lança <see cref="ArgumentException"/> com a mensagem para o usuário.</summary>
@@ -73,6 +83,9 @@ internal sealed record CliOptions
                 "--no-discovery" => options with { Discovery = false },
                 "--output" => options with { Output = ParseOutput(Value()) },
                 "--mirror" => options with { Mirror = true },
+                "--no-mirror-camera" => options with { MirrorCamera = false },
+                "--source" => options with { Source = Value() },
+                "--list-sources" => options with { ListSources = true },
                 "--stats" => options with { StatsSeconds = ParseSeconds(arg, Value()) },
                 "--lang" => options with { Language = Value() },
                 _ => throw new ArgumentException($"Opção desconhecida: {arg}"),

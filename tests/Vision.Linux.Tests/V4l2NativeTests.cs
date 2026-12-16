@@ -22,6 +22,27 @@ public class V4l2NativeTests
     }
 
     [Fact]
+    public void CaptureStructs_HaveKernelSizesAndOffsets()
+    {
+        // Valores impressos por um programa em C com linux/videodev2.h (Ubuntu 24.04, x86_64).
+        Assert.Equal(64, Unsafe.SizeOf<V4l2FmtDesc>());
+        Assert.Equal(44, (int)Marshal.OffsetOf<V4l2FmtDesc>(nameof(V4l2FmtDesc.PixelFormat)));
+        Assert.Equal(44, Unsafe.SizeOf<V4l2FrmSizeEnum>());
+        Assert.Equal(12, (int)Marshal.OffsetOf<V4l2FrmSizeEnum>(nameof(V4l2FrmSizeEnum.Width)));
+        Assert.Equal(28, (int)Marshal.OffsetOf<V4l2FrmSizeEnum>(nameof(V4l2FrmSizeEnum.MaxHeight)));
+        Assert.Equal(52, Unsafe.SizeOf<V4l2FrmIvalEnum>());
+        Assert.Equal(20, (int)Marshal.OffsetOf<V4l2FrmIvalEnum>(nameof(V4l2FrmIvalEnum.Numerator)));
+    }
+
+    [Fact]
+    public void CaptureIoctlNumbers_MatchVideodev2()
+    {
+        Assert.Equal((nuint)0xC0405602, V4l2Native.VIDIOC_ENUM_FMT);
+        Assert.Equal((nuint)0xC02C564A, V4l2Native.VIDIOC_ENUM_FRAMESIZES);
+        Assert.Equal((nuint)0xC034564B, V4l2Native.VIDIOC_ENUM_FRAMEINTERVALS);
+    }
+
+    [Fact]
     public void IoctlNumbers_MatchVideodev2()
     {
         Assert.Equal((nuint)0x80685600, V4l2Native.VIDIOC_QUERYCAP);
@@ -33,5 +54,7 @@ public class V4l2NativeTests
     public void Yu12FourCc_MatchesVideodev2()
     {
         Assert.Equal(0x32315559u, V4l2Native.V4L2_PIX_FMT_YUV420);
+        Assert.Equal(0x47504A4Du, Vision.Linux.Sources.CaptureMode.Mjpg);
+        Assert.Equal(0x56595559u, Vision.Linux.Sources.CaptureMode.Yuyv);
     }
 }

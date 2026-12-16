@@ -13,7 +13,11 @@ public static class AppPaths
 
     public static string BuiltInBackgrounds => Path.Combine(Assets, "Backgrounds");
 
-    public static string UserData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Vision");
+    // DoNotVerify: sem ela, o .NET devolve "" quando ~/.config ainda não existe (usuário novo no Linux),
+    // e as configurações iriam parar numa pasta "Vision" relativa à pasta atual.
+    public static string UserData => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify),
+        "Vision");
 
     public static string UserBackgrounds => Path.Combine(UserData, "Backgrounds");
 
