@@ -5,6 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="App.Starting" xml:space="preserve"><value>Wird gestartet...</value></data>
+  <data name="App.PortInUse" xml:space="preserve"><value>Port {0}/tcp oder {1}/udp ist bereits belegt. Ist Vision schon geöffnet?</value></data>
   <data name="Teleport.HintReady" xml:space="preserve"><value>Teleport mit dem gewählten Stil (T)</value></data>
   <data name="Teleport.HintNeedsBackground" xml:space="preserve"><value>Wähle einen eigenen Hintergrund, um den Teleport zu nutzen</value></data>
   <data name="Startup.Failed" xml:space="preserve"><value>Autostart konnte nicht geändert werden: {0}</value></data>
@@ -12,9 +13,8 @@
   <data name="Matting.Cpu" xml:space="preserve"><value>Prozessor (CPU)</value></data>
   <data name="VirtualCam.Active" xml:space="preserve"><value>Virtuelle Kamera bereit</value></data>
   <data name="VirtualCam.InUse" xml:space="preserve"><value>Virtuelle Kamera wird verwendet</value></data>
-  <data name="VirtualCam.Missing" xml:space="preserve"><value>Virtuelle Kamera fehlt (softcam.dll)</value></data>
+  <data name="VirtualCam.Missing" xml:space="preserve"><value>Virtuelle Kamera fehlt – lade das Modul v4l2loopback (siehe Hilfe)</value></data>
   <data name="VirtualCam.Error" xml:space="preserve"><value>Virtuelle Kamera: {0}</value></data>
-  <data name="VirtualCam.CreateFailed" xml:space="preserve"><value>Softcam konnte die Kamera nicht erstellen. Wird sie bereits von einer anderen App verwendet?</value></data>
   <data name="Phone.Waiting" xml:space="preserve"><value>Warte auf das Telefon</value></data>
   <data name="Phone.WaitingPort" xml:space="preserve"><value>Warte auf das Telefon (Port {0})</value></data>
   <data name="Phone.Connected" xml:space="preserve"><value>Verbunden mit {0}</value></data>
@@ -88,11 +88,12 @@
   <data name="Ui.Support" xml:space="preserve"><value>☕ Spendier mir einen Kaffee</value></data>
   <data name="Ui.SupportHint" xml:space="preserve"><value>Vision ist kostenlos. Wenn es dir hilft, kannst du das Projekt unterstützen.</value></data>
   <data name="Help.VirtualCam" xml:space="preserve"><value>Virtuelle Kamera</value></data>
-  <data name="Help.VirtualCamPick" xml:space="preserve"><value>Wähle in Teams, Zoom oder Discord die Kamera „DirectShow Softcam“.</value></data>
+  <data name="Help.VirtualCamPick" xml:space="preserve"><value>Wähle in Teams, Zoom, Discord oder im Browser die Kamera „Vision“.</value></data>
   <data name="Help.VirtualCamOrder" xml:space="preserve"><value>Starte zuerst Vision, dann deine Anruf-App.</value></data>
+  <data name="Help.VirtualCamModule" xml:space="preserve"><value>Fehlt die Kamera: sudo apt install v4l2loopback-dkms, dann sudo modprobe v4l2loopback devices=1 video_nr=10 card_label=Vision exclusive_caps=1</value></data>
   <data name="Help.LocalCamera" xml:space="preserve"><value>Computerkamera</value></data>
   <data name="Help.LocalCameraOne" xml:space="preserve"><value>Eine Kamera kann nur von einer App gleichzeitig genutzt werden – wähle sie nicht zusätzlich in Teams aus.</value></data>
-  <data name="Help.LocalCameraPrivacy" xml:space="preserve"><value>Kein Bild? Erlaube Desktop-Apps in den Windows-Datenschutzeinstellungen den Zugriff auf die Kamera.</value></data>
+  <data name="Help.LocalCameraPrivacy" xml:space="preserve"><value>Kein Bild? Füge deinen Benutzer zur Gruppe video hinzu (sudo usermod -aG video $USER) und melde dich neu an.</value></data>
   <data name="Help.Phone" xml:space="preserve"><value>Telefon</value></data>
   <data name="Help.PhoneWifi" xml:space="preserve"><value>Computer und Telefon müssen im selben WLAN sein.</value></data>
   <data name="Help.PhonePorts" xml:space="preserve"><value>Ports: 5000 (TCP, Video), 5001 (UDP, Erkennung).</value></data>
@@ -102,7 +103,7 @@
   <data name="Settings.MirrorCameras" xml:space="preserve"><value>Computerkameras</value></data>
   <data name="Settings.MirrorPhone" xml:space="preserve"><value>Telefon</value></data>
   <data name="Settings.Startup" xml:space="preserve"><value>Start</value></data>
-  <data name="Settings.StartWithWindows" xml:space="preserve"><value>Mit Windows starten</value></data>
+  <data name="Settings.StartWithSystem" xml:space="preserve"><value>Beim Anmelden starten</value></data>
   <data name="Settings.StartMinimized" xml:space="preserve"><value>Minimiert starten</value></data>
   <data name="Settings.Remember" xml:space="preserve"><value>Letzten Hintergrund und letzte Quelle merken</value></data>
   <data name="Settings.Output" xml:space="preserve"><value>Ausgabe</value></data>

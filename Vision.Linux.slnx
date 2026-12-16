@@ -1,12 +1,14 @@
 <Solution>
   <!-- Projetos que compilam e rodam no Linux. Use: dotnet build Vision.Linux.slnx && dotnet test Vision.Linux.slnx -->
   <Folder Name="/src/">
+    <Project Path="src/Vision.App/Vision.App.csproj" />
     <Project Path="src/Vision.Cli/Vision.Cli.csproj" />
     <Project Path="src/Vision.Core/Vision.Core.csproj" />
     <Project Path="src/Vision.Linux/Vision.Linux.csproj" />
     <Project Path="src/Vision.Protocol/Vision.Protocol.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Vision.App.Tests/Vision.App.Tests.csproj" />
     <Project Path="tests/Vision.Core.Tests/Vision.Core.Tests.csproj" />
     <Project Path="tests/Vision.Linux.Tests/Vision.Linux.Tests.csproj" />
     <Project Path="tests/Vision.Protocol.Tests/Vision.Protocol.Tests.csproj" />
