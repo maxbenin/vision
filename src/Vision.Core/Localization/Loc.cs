@@ -59,15 +59,34 @@ public static class Loc
         return true;
     }
 
-    private static string Resolve(string? language)
+    internal static string Resolve(string? language)
     {
         if (language is not null && Languages.Any(l => l.Code == language))
             return language;
+
+        // "pt-BR", "de_DE"... valem pelo idioma (o vision-cli recebe isso em --lang).
+        if (language is not null && TryTwoLetter(language.Replace('_', '-')) is { } given)
+        {
+            if (given == "zh") return Chinese;
+            if (Languages.Any(l => l.Code == given)) return given;
+        }
 
         var system = SystemCulture.TwoLetterISOLanguageName;
         if (system == "zh")
             return Chinese;
 
         return Languages.Any(l => l.Code == system) ? system : English;
+    }
+
+    private static string? TryTwoLetter(string name)
+    {
+        try
+        {
+            return CultureInfo.GetCultureInfo(name).TwoLetterISOLanguageName;
+        }
+        catch (CultureNotFoundException)
+        {
+            return null;
+        }
     }
 }

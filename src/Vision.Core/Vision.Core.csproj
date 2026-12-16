@@ -6,7 +6,7 @@
 
     Os pacotes nativos ficam a cargo de cada app:
     - OpenCV: OpenCvSharp4.runtime.win (Windows) ou OpenCvSharp4.official.runtime.linux-x64 (Linux).
-    - ONNX Runtime: Microsoft.ML.OnnxRuntime (CPU), .DirectML (Windows) ou .Gpu.Linux (CUDA).
+    - ONNX Runtime: Microsoft.ML.OnnxRuntime (só CPU) ou Microsoft.ML.OnnxRuntime.Gpu.Linux (CPU e CUDA).
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -18,7 +18,7 @@
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.24.4" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.32.0" />
     <PackageReference Include="OpenCvSharp4" Version="4.14.0.20261127" />
   </ItemGroup>
 

@@ -1,6 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- App de console da fase 2: celular -> VisionEngine -> câmera virtual v4l2loopback. -->
+  <!-- App de console: celular ou webcam -> VisionEngine (fundos e efeitos) -> câmera virtual v4l2loopback. -->
   <PropertyGroup>
+    <!--
+      ONNX Runtime nativo. Por padrão vai o pacote com CUDA (Gpu.Linux), que também roda na CPU
+      quando não há GPU NVIDIA nem CUDA 13 instalados. Para um build menor, só CPU
+      (uns 280 MB a menos): dotnet build -p:VisionCuda=false
+    -->
+    <VisionCuda Condition="'$(VisionCuda)' == ''">true</VisionCuda>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Vision.Cli</RootNamespace>
@@ -8,8 +14,15 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- OpenCV nativo para Linux (traz FFmpeg e V4L2). O ONNX Runtime nativo entra na fase 4, com os fundos. -->
+    <!-- OpenCV nativo para Linux (traz FFmpeg e V4L2). -->
     <PackageReference Include="OpenCvSharp4.official.runtime.linux-x64" Version="4.14.0.20261127" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(VisionCuda)' == 'true'">
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Gpu.Linux" Version="1.32.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(VisionCuda)' != 'true'">
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
   </ItemGroup>
 
   <ItemGroup>

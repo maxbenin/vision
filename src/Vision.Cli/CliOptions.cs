@@ -29,6 +29,13 @@ internal sealed record CliOptions
     public bool MirrorCamera { get; init; } = true;
     public string? Source { get; init; }
     public bool ListSources { get; init; }
+    public string? Background { get; init; }
+    public bool ListBackgrounds { get; init; }
+    public string? TeleportStyle { get; init; }
+    public string? TeleportColor { get; init; }
+    public bool ListTeleports { get; init; }
+    /// <summary>Nulo = usa o que está salvo (padrão: tenta a GPU).</summary>
+    public bool? Gpu { get; init; }
     public double StatsSeconds { get; init; } = 2;
     public string? Language { get; init; }
     public bool ShowHelp { get; init; }
@@ -44,6 +51,15 @@ internal sealed record CliOptions
           --source <fonte>         fonte inicial: phone, o número mostrado em --list-sources,
                                    /dev/videoN, o link de /dev/v4l/by-id ou parte do nome da webcam
                                    (padrão: a última usada; na primeira vez, o celular)
+          --list-backgrounds       lista os fundos da biblioteca e sai
+          --background <fundo>     fundo virtual: o número mostrado em --list-backgrounds, o nome,
+                                   o caminho de uma imagem (jpg, png, bmp) ou vídeo (mp4, mov, avi,
+                                   mkv, webm), ou none para desligar (padrão: o último usado)
+          --list-teleports         lista os estilos de teletransporte e as cores e sai
+          --teleport <estilo>      estilo do teletransporte: blink, beam, crows... ou o número de 1 a 13
+          --teleport-color <cor>   cor do estilo beam: red, blue, green, yellow, pink ou white
+          --gpu <auto|off>         auto tenta a GPU NVIDIA (CUDA) e cai para a CPU; off usa só a CPU
+                                   (fica salvo; padrão auto)
           --device <caminho>       dispositivo do v4l2loopback (padrão /dev/video10)
           --port <n>               porta TCP dos quadros do celular (padrão 5000)
           --discovery-port <n>     porta UDP da descoberta (padrão 5001; o app Android só procura na 5001)
@@ -56,8 +72,9 @@ internal sealed record CliOptions
           --lang <código>          idioma das mensagens do núcleo (pt, en, pl...); padrão: o do sistema
           -h, --help               mostra esta ajuda
 
-        Teclas com o app rodando: c troca para a próxima fonte, r gira 90°, m espelha,
-        q sai (Ctrl+C também sai).
+        Teclas com o app rodando: c troca para a próxima fonte, b troca de fundo,
+        t teletransporta (some/aparece; precisa de um fundo), e troca o estilo do teletransporte,
+        r gira 90°, m espelha, q sai (Ctrl+C também sai).
         """;
 
     /// <summary>Lê os argumentos. Lança <see cref="ArgumentException"/> com a mensagem para o usuário.</summary>
@@ -86,6 +103,12 @@ internal sealed record CliOptions
                 "--no-mirror-camera" => options with { MirrorCamera = false },
                 "--source" => options with { Source = Value() },
                 "--list-sources" => options with { ListSources = true },
+                "--background" => options with { Background = Value() },
+                "--list-backgrounds" => options with { ListBackgrounds = true },
+                "--teleport" => options with { TeleportStyle = Value() },
+                "--teleport-color" => options with { TeleportColor = Value() },
+                "--list-teleports" => options with { ListTeleports = true },
+                "--gpu" => options with { Gpu = ParseGpu(Value()) },
                 "--stats" => options with { StatsSeconds = ParseSeconds(arg, Value()) },
                 "--lang" => options with { Language = Value() },
                 _ => throw new ArgumentException($"Opção desconhecida: {arg}"),
@@ -103,6 +126,13 @@ internal sealed record CliOptions
         double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var s) && s >= 0
             ? s
             : throw new ArgumentException($"{name}: valor inválido \"{value}\".");
+
+    private static bool ParseGpu(string value) => value.ToLowerInvariant() switch
+    {
+        "auto" or "on" or "cuda" => true,
+        "off" or "cpu" => false,
+        _ => throw new ArgumentException($"--gpu: use auto ou off (recebi \"{value}\")."),
+    };
 
     private static OutputKind ParseOutput(string value) => value.ToLowerInvariant() switch
     {

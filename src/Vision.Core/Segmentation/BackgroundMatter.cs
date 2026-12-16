@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
@@ -25,12 +25,26 @@ public sealed class BackgroundMatter : IDisposable
     /// </param>
     public BackgroundMatter(string modelPath, Action<SessionOptions>? gpuProvider = null)
     {
-        (_session, Provider) = gpuProvider is not null
+        (_session, Provider, ProviderError) = gpuProvider is not null
             ? CreateSession(modelPath, gpuProvider)
-            : (new InferenceSession(modelPath), "CPU");
+            : (new InferenceSession(modelPath), "CPU", null);
     }
 
+    /// <summary>
+    /// Cria o segmentador com o modelo que vem com o app. Com <paramref name="useGpu"/>,
+    /// tenta a GPU NVIDIA (CUDA) e volta para a CPU se ela não estiver disponível.
+    /// </summary>
+    public static BackgroundMatter CreateDefault(bool useGpu) =>
+        new(AppPaths.MattingModel, useGpu ? ExecutionProviders.Cuda : null);
+
+    /// <summary>"GPU" ou "CPU".</summary>
     public string Provider { get; }
+
+    /// <summary>
+    /// Por que a GPU pedida não foi usada (primeira linha do erro do ONNX Runtime),
+    /// ou nulo se não foi pedida GPU ou se ela funcionou.
+    /// </summary>
+    public string? ProviderError { get; }
 
     public double LastMs { get; private set; }
 
@@ -85,7 +99,7 @@ public sealed class BackgroundMatter : IDisposable
 
     private static DenseTensor<float> EmptyState() => new(new float[1], new[] { 1, 1, 1, 1 });
 
-    private static (InferenceSession Session, string Provider) CreateSession(string path, Action<SessionOptions> gpuProvider)
+    private static (InferenceSession Session, string Provider, string? Error) CreateSession(string path, Action<SessionOptions> gpuProvider)
     {
         try
         {
@@ -95,11 +109,12 @@ public sealed class BackgroundMatter : IDisposable
                 ExecutionMode = ExecutionMode.ORT_SEQUENTIAL,
             };
             gpuProvider(options);
-            return (new InferenceSession(path, options), "GPU");
+            return (new InferenceSession(path, options), "GPU", null);
         }
         catch (Exception ex) when (ex is OnnxRuntimeException or EntryPointNotFoundException or DllNotFoundException)
         {
-            return (new InferenceSession(path), "CPU");
+            var reason = ex.Message.Split('\n', 2)[0].Trim();
+            return (new InferenceSession(path), "CPU", reason);
         }
     }
 

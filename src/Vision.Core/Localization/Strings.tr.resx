@@ -44,6 +44,7 @@
   <data name="Backgrounds.SetFailed" xml:space="preserve"><value>Arka plan ayarlanamadı: {0}</value></data>
   <data name="Backgrounds.LoadingModel" xml:space="preserve"><value>Arka plan kaldırma modeli yükleniyor...</value></data>
   <data name="Backgrounds.ModelReady" xml:space="preserve"><value>Model hazır ({0})</value></data>
+  <data name="Backgrounds.GpuFallback" xml:space="preserve"><value>NVIDIA GPU (CUDA) kullanılamıyor, CPU kullanılıyor: {0}</value></data>
   <data name="Backgrounds.None" xml:space="preserve"><value>Arka plan yok</value></data>
   <data name="Backgrounds.Filter" xml:space="preserve"><value>Görseller ve videolar</value></data>
   <data name="Backgrounds.VideoOpenFailed" xml:space="preserve"><value>Video açılamıyor: {0}</value></data>
